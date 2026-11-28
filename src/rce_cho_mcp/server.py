@@ -72,7 +72,8 @@ def verwijzingen() -> str:
     """Geef de verwijzingen naar de bronnen achter deze server: de Linked
     Data Voorziening (LDV) van de RCE -- de frontend op
     linkeddata.cultureelerfgoed.nl en de SPARQL-endpoints per dataset (CHO,
-    MASS, Afbeeldingen, Bibliotheek) -- en de CEO-ontologie (ontologie-URI,
+    MASS, Afbeeldingen, Bibliotheek, Gemeentegeschiedenis) -- en de
+    CEO-ontologie (ontologie-URI,
     namespace, het bronbestand CEO_RCE.ttl en de versie van de gebundelde
     kopie).
 
@@ -86,7 +87,8 @@ def verwijzingen() -> str:
 @mcp.tool(annotations={"readOnlyHint": True, "idempotentHint": True})
 def graphs_list() -> str:
     """Toon bekende CHO named graphs, plus de graphs van de aparte
-    RCE-datasets Afbeeldingen en Bibliotheek (eigen endpoint en eigen tool)."""
+    RCE-datasets Afbeeldingen, Bibliotheek en Gemeentegeschiedenis (eigen
+    endpoint en eigen tool; MASS heeft geen graph-restrictie nodig)."""
     return format_graphs()
 
 @mcp.tool(annotations={"readOnlyHint": True, "idempotentHint": True})
