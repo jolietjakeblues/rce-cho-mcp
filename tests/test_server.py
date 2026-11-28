@@ -9,7 +9,7 @@ import pytest
 
 import rce_cho_mcp.server as server
 
-EXPECTED_TOOL_COUNT = 31
+EXPECTED_TOOL_COUNT = 32
 
 
 def _tools():
@@ -48,6 +48,7 @@ def test_every_tool_has_a_description():
         ("query_sparql_mass", "max_rows", 1, 10_000),
         ("query_sparql_afbeeldingen", "max_rows", 1, 10_000),
         ("query_sparql_bibliotheek", "max_rows", 1, 10_000),
+        ("query_sparql_gemeentegeschiedenis", "max_rows", 1, 10_000),
         ("zoek_concept_termennetwerk", "max_resultaten", 1, 100),
     ],
 )

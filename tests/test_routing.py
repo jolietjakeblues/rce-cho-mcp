@@ -4,7 +4,12 @@ import pytest
 
 import rce_cho_mcp.routing as routing
 import rce_cho_mcp.server as server
-from rce_cho_mcp.config import AFBEELDINGEN_SPARQL_ENDPOINT, BIBLIOTHEEK_SPARQL_ENDPOINT
+from rce_cho_mcp.config import (
+    AFBEELDINGEN_SPARQL_ENDPOINT,
+    BIBLIOTHEEK_SPARQL_ENDPOINT,
+    GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT,
+    GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT,
+)
 from rce_cho_mcp.graphs import OTHER_DATASET_GRAPH_ROWS
 from rce_cho_mcp.routing import MixedEndpointsError, graph_iris, resolve_dataset
 
@@ -13,6 +18,10 @@ BOOKS = "https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek/graphs/books"
 ARTICLE = "https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek/graphs/article"
 INSTANTIES = "https://linkeddata.cultureelerfgoed.nl/graph/instanties-rce"
 CHT = "https://data.cultureelerfgoed.nl/term/id/cht/thesaurus"
+GG = (
+    "https://linkeddata.cultureelerfgoed.nl/erfgeo/gemeentegeschiedenis"
+    "/graphs/gemeentegeschiedenis"
+)
 
 EMPTY = {"head": {"vars": ["s"]}, "results": {"bindings": []}}
 
@@ -44,6 +53,8 @@ def test_query_without_graph_or_with_cho_graph_stays_on_cho():
         ("https://linkeddata.cultureelerfgoed.nl/graph/bib", "bibliotheek"),
         ("https://linkeddata.cultureelerfgoed.nl/graph/bib-aut", "bibliotheek"),
         ("https://mass.cultureelerfgoed.nl/graph/3061", "mass"),
+        (GG, "gemeentegeschiedenis"),
+        (GG.replace("/graphs/gemeentegeschiedenis", "/graphs/tooi"), "gemeentegeschiedenis"),
     ],
 )
 def test_foreign_graph_routes_to_its_own_dataset(graph, expected):
@@ -136,3 +147,47 @@ def test_query_sparql_reports_mixed_endpoints_instead_of_silent_zero(monkeypatch
     monkeypatch.setattr(routing, "post_sparql", lambda *a, **k: pytest.fail("uitgevoerd"))
     assert server.query_sparql(_q(BOOKS, INSTANTIES)).startswith("[MIXED_ENDPOINTS]")
     assert server.query_sparql_json(_q(BOOKS, INSTANTIES))["error"] == "MIXED_ENDPOINTS"
+
+
+def test_gemeentegeschiedenis_uses_speedy_first_with_service_as_fallback():
+    endpoints = routing.dataset_endpoints("gemeentegeschiedenis", _q(GG))
+    assert endpoints == [
+        GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT,
+        GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT,
+    ]
+
+
+def test_gemeentegeschiedenis_spatial_query_goes_to_the_service_first():
+    """geof:-functies bestaan niet op het Speedy-endpoint van deze dataset
+    (live getest: "Unknown function"), wel op de Virtuoso-service."""
+    q = "SELECT ?x WHERE { ?g geo:asWKT ?w FILTER(geof:sfIntersects(?w, ?p)) }"
+    assert routing.dataset_endpoints("gemeentegeschiedenis", q)[0] == (
+        GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT
+    )
+
+
+def test_dataset_without_service_has_a_single_endpoint():
+    assert routing.dataset_endpoints("bibliotheek", "x geof:area") == [BIBLIOTHEEK_SPARQL_ENDPOINT]
+
+
+def test_gemeentegeschiedenis_tool_runs_on_its_own_dataset(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        routing,
+        "execute_with_fallback",
+        lambda endpoints, query, timeout=30: calls.append(endpoints) or EMPTY,
+    )
+    server.query_sparql_gemeentegeschiedenis("SELECT ?s WHERE { ?s ?p ?o }")
+    assert calls == [[GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT, GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT]]
+
+
+def test_query_sparql_routes_gemeentegeschiedenis_graph(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        routing,
+        "execute_with_fallback",
+        lambda endpoints, query, timeout=30: calls.append(endpoints[0]) or EMPTY,
+    )
+    out = server.query_sparql(_q(GG))
+    assert calls == [GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT]
+    assert "RCE Gemeentegeschiedenis-endpoint" in out

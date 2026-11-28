@@ -29,8 +29,10 @@ def test_reference_endpoints_come_from_config():
         config.MASS_SPARQL_ENDPOINT,
         config.AFBEELDINGEN_SPARQL_ENDPOINT,
         config.BIBLIOTHEEK_SPARQL_ENDPOINT,
+        config.GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT,
     }
     assert config.CHO_SERVICE_ENDPOINT in format_references()
+    assert config.GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT in format_references()
 
 
 def test_bundled_ontology_version_is_read_from_the_ttl_header():

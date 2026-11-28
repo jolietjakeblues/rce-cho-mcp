@@ -214,7 +214,8 @@ OTHER_DATASET_GRAPH_ROWS = [
         "description": (
             "Beeldbank RCE: 565.170 foto's/tekeningen (sdo:Photograph) met "
             "beeld-URL's, maker, datum, plaats, licentie en koppeling naar "
-            "rijksmonumenten (sdo:about)."
+            "rijksmonumenten (sdo:about -> monumentknoop met sdo:identifier "
+            "'rijksmonumentnummer')."
         ),
     },
     {
@@ -225,8 +226,9 @@ OTHER_DATASET_GRAPH_ROWS = [
         "key": "bibliotheek-books",
         "uri": "https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek/graphs/books",
         "description": (
-            "Bibliotheekcatalogus RCE, boeken: 155.422 sdo:Book met titel, "
-            "auteur, jaar, uitgever, onderwerpen (CHT/ABR) en plaatsen."
+            "Bibliotheekcatalogus RCE, boeken: 216.866 sdo:Book met titel, "
+            "auteur, jaar, uitgever, onderwerpen (CHT/ABR), plaatsen en "
+            "rijksmonumenten (monumentknoop met rijksmonumentnummer)."
         ),
     },
     {
@@ -237,9 +239,68 @@ OTHER_DATASET_GRAPH_ROWS = [
         "key": "bibliotheek-article",
         "uri": "https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek/graphs/article",
         "description": (
-            "Bibliotheekcatalogus RCE, tijdschriftartikelen: 26.265 "
-            "sdo:Article, via sdo:isPartOf gekoppeld aan aflevering, jaargang "
-            "en tijdschrift."
+            "Bibliotheekcatalogus RCE, tijdschriftartikelen: 120.461 "
+            "sdo:Article, via sdo:isPartOf+ gekoppeld aan tijdschrift, met "
+            "wisselend een aflevering en/of jaargang ertussen."
+        ),
+    },
+    {
+        "dataset": "gemeentegeschiedenis",
+        "tool": "query_sparql_gemeentegeschiedenis",
+        "topic": "gemeentegeschiedenis",
+        "browse": "https://linkeddata.cultureelerfgoed.nl/rce/gemeentegeschiedenis",
+        "key": "gemeentegeschiedenis",
+        "uri": (
+            "https://linkeddata.cultureelerfgoed.nl/erfgeo/gemeentegeschiedenis"
+            "/graphs/gemeentegeschiedenis"
+        ),
+        "description": (
+            "Officiele gemeentegeschiedenis (PLATO-ontologie): 1.703 gemeenten "
+            "vanaf 1812 met namen, CBS- en Amsterdamse code, herindelingen "
+            "(t/m 2021-01-01) en 3.247 historische grensgeometrieen."
+        ),
+    },
+    {
+        "dataset": "gemeentegeschiedenis",
+        "tool": "query_sparql_gemeentegeschiedenis",
+        "topic": "gemeentegeschiedenis",
+        "browse": "https://linkeddata.cultureelerfgoed.nl/rce/gemeentegeschiedenis",
+        "key": "gemeentegeschiedenis-tooi",
+        "uri": "https://linkeddata.cultureelerfgoed.nl/erfgeo/gemeentegeschiedenis/graphs/tooi",
+        "description": (
+            "TOOI-gemeenten in PLATO-vorm: 605 gemeenten met gemeentecode, de "
+            "herindelingen volgens TOOI (t/m 2023-01-01) en de koppeling "
+            "TOOI -> OWMS (605 identiteitsrelaties)."
+        ),
+    },
+    {
+        "dataset": "gemeentegeschiedenis",
+        "tool": "query_sparql_gemeentegeschiedenis",
+        "topic": "gemeentegeschiedenis",
+        "browse": "https://linkeddata.cultureelerfgoed.nl/rce/gemeentegeschiedenis",
+        "key": "gemeentegeschiedenis-identiteit",
+        "uri": (
+            "https://linkeddata.cultureelerfgoed.nl/erfgeo/gemeentegeschiedenis"
+            "/graphs/identiteit"
+        ),
+        "description": (
+            "Koppeling gemeentegeschiedenis -> TOOI: 601 identiteitsrelaties "
+            "(plato:IdentityRelation, exactMatch) met onderbouwing."
+        ),
+    },
+    {
+        "dataset": "gemeentegeschiedenis",
+        "tool": "query_sparql_gemeentegeschiedenis",
+        "topic": "gemeentegeschiedenis",
+        "browse": "https://linkeddata.cultureelerfgoed.nl/rce/gemeentegeschiedenis",
+        "key": "gemeentegeschiedenis-plato-skos",
+        "uri": (
+            "https://linkeddata.cultureelerfgoed.nl/erfgeo/gemeentegeschiedenis"
+            "/graphs/plato-skos"
+        ),
+        "description": (
+            "De vocabulaires van de PLATO-ontologie als SKOS (relatietypen "
+            "zoals MergedInto, AbsorbedBy, SplitInto, met definities)."
         ),
     },
 ]

@@ -249,3 +249,49 @@ def test_always_formal_paths_do_not_trigger_formeel_standpunt_warning():
         "?k ceo:naam ?n . ?cho ceo:heeftOorspronkelijkeFunctie ?f } } LIMIT 5"
     )
     assert not any("formeelStandpunt" in w for w in validate_sparql(q)["warnings"])
+
+
+_PHOTOS_GRAPH = "https://linkeddata.cultureelerfgoed.nl/rce/afbeeldingen/graphs/photos"
+_CHO_RM = "https://linkeddata.cultureelerfgoed.nl/cho-kennis/id/rijksmonument/41069"
+_IMAGES_WARNING = "sdo:about heeft een cho-kennis-URI als object"
+
+
+def test_images_about_cho_uri_is_detected():
+    # Sinds de hermodellering van de Beeldbank (2026-11) geeft dit patroon
+    # stil nul resultaten.
+    q = (
+        f"SELECT ?foto WHERE {{ GRAPH <{_PHOTOS_GRAPH}> {{ "
+        f"?foto a sdo:Photograph ; sdo:about <{_CHO_RM}> }} }} LIMIT 50"
+    )
+    result = validate_sparql(q)
+    assert any(_IMAGES_WARNING in w for w in result["warnings"])
+
+
+def test_images_about_cho_uri_via_values_is_detected():
+    q = (
+        f"SELECT ?foto WHERE {{ VALUES ?m {{ <{_CHO_RM}> }} GRAPH <{_PHOTOS_GRAPH}> {{ "
+        "?foto a sdo:Photograph ; sdo:about ?m } } LIMIT 50"
+    )
+    result = validate_sparql(q)
+    assert any(_IMAGES_WARNING in w for w in result["warnings"])
+
+
+def test_images_about_monument_node_by_number_is_safe():
+    q = (
+        f"SELECT ?foto WHERE {{ GRAPH <{_PHOTOS_GRAPH}> {{ "
+        '?id sdo:propertyID "rijksmonumentnummer" ; sdo:value "36789" . '
+        "?monument sdo:identifier ?id . "
+        "?foto a sdo:Photograph ; sdo:about ?monument } } LIMIT 50"
+    )
+    result = validate_sparql(q)
+    assert not any(_IMAGES_WARNING in w for w in result["warnings"])
+
+
+def test_library_about_cho_uri_is_detected():
+    q = (
+        "SELECT ?boek WHERE { GRAPH "
+        "<https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek/graphs/books> { "
+        f"?boek a sdo:Book ; sdo:about <{_CHO_RM}> }} }} LIMIT 50"
+    )
+    result = validate_sparql(q)
+    assert any(_IMAGES_WARNING in w for w in result["warnings"])

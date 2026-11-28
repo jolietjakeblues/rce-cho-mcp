@@ -2,7 +2,7 @@
 
 ## RCE CHO MCP
 
-Version: 0.6.1-beta
+Version: 0.7.0-beta
 
 ---
 
@@ -96,9 +96,14 @@ independent tool/resource/prompt capabilities, not a fixed pipeline)
 
 ↓
 
-RCE CHO SPARQL endpoint ("Speedy" / "Virtuoso")
+RCE CHO SPARQL endpoint ("Speedy", with "Virtuoso" fallback)
 RCE MASS SPARQL endpoint (maritime heritage, separate dataset)
+RCE Afbeeldingen SPARQL endpoint (image library, separate dataset)
+RCE Bibliotheek SPARQL endpoint (library catalogue, separate dataset)
+RCE Gemeentegeschiedenis SPARQL endpoint (municipal history from 1812,
+  with a Virtuoso service for spatial queries)
 Kadaster KKG SPARQL endpoint (cadastral spatial join)
+NDE Network of Terms (GraphQL, concept search)
 
 ↓
 
@@ -111,6 +116,13 @@ what order, guided by `WORKFLOW_INSTRUCTIONS` in `prompts.py`. See "Design
 principle" in the README. Besides tools, the server also exposes a handful
 of MCP Resources (static reference data, browsable without a tool call) and
 two MCP Prompts (pre-built workflow starters) -- see `docs/CAPABILITIES.md`.
+The server currently exposes 32 tools, 5 resources and 2 prompts.
+
+Because the data lives on several endpoints, `query_sparql` looks at the
+graph IRIs in a query and routes it to the endpoint those graphs belong to
+(`routing.py`). A query that mixes graphs of different endpoints, or uses
+`SERVICE` federation between RCE endpoints, is rejected with
+`MIXED_ENDPOINTS` and a two-step alternative.
 
 ---
 
@@ -121,9 +133,18 @@ rce-cho-mcp/
 
 docs/
 
+    architecture.md, CAPABILITIES.md, INSTALL.md, CLAUDE_DESKTOP.md,
+    LM_STUDIO.md, releasenotesv*.md
+
+examples/
+
+    reference_client/ (small example client, not part of the server)
+
 tests/
 
     test_*.py (pytest, no network -- see "Testing" below)
+
+    benchmark_*.md (manual live-endpoint scenarios)
 
 src/
 
@@ -137,7 +158,11 @@ src/
 
         graphs.py
 
+        references.py
+
         resolver.py
+
+        routing.py
 
         semantics.py
 
@@ -183,8 +208,8 @@ like Render, instead of stdio.
 
 ## server.py
 
-Registers the MCP server, every tool (`@mcp.tool()`, all marked
-`readOnlyHint`), a handful of MCP Resources (`@mcp.resource()`, static
+Registers the MCP server, every one of the 32 tools (`@mcp.tool()`, all
+marked `readOnlyHint`), a handful of MCP Resources (`@mcp.resource()`, static
 reference data at `rce-cho://...` URIs) and two MCP Prompts
 (`@mcp.prompt()`, pre-built workflow starters). Contains no business
 logic itself -- each tool delegates to the module responsible for that
@@ -204,8 +229,11 @@ Render) instead of stdio.
 
 ## config.py
 
-Environment-driven configuration: endpoint URLs, default/fallback
-dataset graph, Network of Terms endpoint.
+Environment-driven configuration: the endpoint URLs of all datasets (CHO
+with its fallback service, MASS, Afbeeldingen, Bibliotheek,
+Gemeentegeschiedenis with its service, Kadaster KKG), the default graph,
+the Network of Terms endpoint and the `User-Agent`. Twelve environment
+variables in total; `PORT` and `HOST` are read by `http_server.py` only.
 
 ---
 
@@ -214,6 +242,30 @@ dataset graph, Network of Terms endpoint.
 Loads and queries the bundled CEO ontology (`CEO_RCE.ttl`): classes,
 properties, domains/ranges, labels and comments. Static -- describes
 what the ontology *defines*, not what the live data contains.
+
+---
+
+## references.py
+
+Single source for the `verwijzingen` tool, the `rce-cho://verwijzingen`
+resource and the README table: links to the Linked Data Voorziening (LDV)
+of the RCE (frontend, SPARQL editor and endpoint per dataset) and to the
+CEO ontology. Reads the version and date from the header of the bundled
+`CEO_RCE.ttl` so the reference cannot drift from the file.
+
+---
+
+## routing.py
+
+Decides on which endpoint a query runs, based on the graph IRIs in
+`GRAPH`, `FROM` and `FROM NAMED` clauses. A graph that belongs to
+Afbeeldingen, Bibliotheek, MASS or Gemeentegeschiedenis sends the query to
+that dataset; mixed graphs or `SERVICE` federation between RCE endpoints
+raise `MixedEndpointsError` (reported as `MIXED_ENDPOINTS`). Needed because
+the CHO endpoint answers a graph it does not know with 0 results instead of
+an error. For Gemeentegeschiedenis a query that uses a `geof:` function runs
+on the dataset's Virtuoso service first, because the Speedy endpoint does
+not know those functions.
 
 ---
 
@@ -236,7 +288,8 @@ and describes an arbitrary resource URI (all its predicates and values).
 ## gemeente.py
 
 Resolves a municipality name to its OWMS concept URI (disambiguated
-against same-named provinces/cadastral municipalities), and combines
+against same-named provinces/cadastral municipalities), reports municipal
+mergers (end date, successor, abolished predecessors), and combines
 that with the right graph and (for `class_name="Rijksmonument"`) a
 default legal-status filter to list objects in a municipality in one
 call. Not limited to Rijksmonument: the municipality link itself works
@@ -297,15 +350,22 @@ arbitrarily different limits.
 
 ## semantics.py
 
-Interpretation rules for dataset semantics: function, legal status,
-monument type, name, description, address -- the CEO paths and pitfalls
-a client needs to query these correctly.
+Interpretation rules for dataset semantics, as 17 topics: functions, legal
+status, monument aard, names, descriptions, identifiers, addresses, geometry,
+kadaster, archaeology, formeel standpunt, municipalities, municipal history,
+maritime heritage, images, library and REST wrappers -- the paths and
+pitfalls a client needs to query these correctly. Also the source of the
+known value URIs used by `gemeente.py` and `area.py`. This is the largest
+module (about 1,800 lines) and the main place where hard-coded, dated
+knowledge lives.
 
 ---
 
 ## graphs.py
 
-Registry of known CHO named graphs.
+Registry of the known CHO named graphs (29, of which 2 are not queryable)
+and of the graphs of the other datasets (Afbeeldingen, Bibliotheek, MASS,
+Gemeentegeschiedenis), which exist on their own endpoint only.
 
 ---
 
@@ -330,11 +390,14 @@ not validate classes or properties against the ontology.
 ## sparql.py
 
 Executes SPARQL against the RCE CHO endpoint (POST, with a Speedy ->
-Virtuoso fallback and HTTP-error classification), formats results as
+Virtuoso fallback through the shared `execute_with_fallback()`, and
+HTTP-error classification), formats results as
 text, and converts SELECT results with a WKT variable into GeoJSON.
 `post_sparql()` is the shared, endpoint-agnostic POST primitive also
-used directly for the MASS endpoint (`query_sparql_mass` in
-`server.py`) and the Kadaster KKG endpoint (`brk_spatial.py`). Logs
+used directly for the MASS, Afbeeldingen and Bibliotheek endpoints
+(`query_sparql_mass`, `query_sparql_afbeeldingen` and
+`query_sparql_bibliotheek` in `server.py`) and the Kadaster KKG endpoint
+(`brk_spatial.py`); Gemeentegeschiedenis goes through `routing.py`. Logs
 every outbound request (endpoint, duration, fallback triggers) via the
 standard `logging` module, to stderr. `sparql_text_errors`/
 `sparql_dict_errors` are decorators shared by most tools in `server.py`
@@ -346,8 +409,10 @@ async tool functions.
 ## prompts.py
 
 Contains `WORKFLOW_INSTRUCTIONS`, the server-level guidance (passed to
-FastMCP's `instructions=`) covering tool ordering, dataset-semantics
-patterns and SPARQL design rules.
+FastMCP's `instructions=`) covering the role of the server, routing per
+dataset, the three fixed interpretation rules (formeel standpunt, Archis2
+numbers, municipal mergers), tool ordering, dataset-semantics patterns and
+SPARQL design rules.
 
 ---
 
@@ -387,66 +452,63 @@ Answer
 
 # Development Strategy
 
-The project evolves in small stable releases.
+The project evolves in small stable releases. Release notes per version
+are in `docs/releasenotesv*.md`.
 
-## Version 0.1
+## Delivered
 
-Stable MCP server
+| Version | Content |
+|---|---|
+| 0.1 (alpha) | Stable MCP server, basic ontology, basic validator, basic query execution |
+| 0.2 (beta) | POST-based execution, Speedy default with Virtuoso fallback, dataset semantics, improved validation, live statistics and path exploration, Network of Terms, GeoJSON export |
+| 0.5 (beta) | Audit release: municipality, area and BRK spatial-join tools, MASS dataset, MCP Resources and Prompts, structured logging, schema-level parameter constraints, offline pytest suite |
+| 0.6 (beta) | Afbeeldingen and Bibliotheek datasets, `verwijzingen`, the fixed rule on formeel standpunt (31 tools) |
+| 0.6.1 (beta) | Automatic routing of `query_sparql` to the right endpoint, `MIXED_ENDPOINTS` |
+| 0.7.0 (beta) | Gemeentegeschiedenis as fifth dataset (32 tools), photos found by rijksmonumentnummer, Bibliotheek re-measured, shared `execute_with_fallback()` |
 
-Basic ontology
-
-Basic validator
-
-Basic query execution
-
----
-
-## Version 0.2
-
-Semantic mappings
-
-Improved validation
-
-Live dataset statistics and empirical path exploration
-
-Network of Terms concept search
-
-Note: the originally planned dedicated query-planner module was dropped
-in favour of the capabilities model described under "System Architecture"
--- the client/LLM builds the SPARQL query itself from the exposed tools,
-guided by `WORKFLOW_INSTRUCTIONS`.
-
-Added since the initial 0.2 feature set, still within the beta: gemeente/
-area/BRK-spatial-join tools, a second dataset (RCE MASS, maritime
-heritage), an offline pytest regression suite, structured logging,
-schema-level parameter constraints, tool annotations, and MCP Resources
-and Prompts alongside the existing tools.
-
----
-
-## Version 0.3
-
-Pattern library
-
-More ontology coverage
-
-Automatic query templates
-
----
-
-## Version 0.4
-
-Benchmark suite
-
-Regression tests
-
-Performance improvements
+The originally planned dedicated query-planner module was dropped in favour
+of the capabilities model described under "System Architecture": the
+client/LLM builds the SPARQL query itself from the exposed tools, guided by
+`WORKFLOW_INSTRUCTIONS`. The earlier roadmap items "pattern library",
+"automatic query templates" and "benchmark suite" are therefore not planned
+as such; the benchmark scenarios exist as manual documents and are to
+become an automated live suite (see below).
 
 ---
 
 ## Version 1.0
 
-Stable public release.
+Version 1.0 is a promise rather than a feature count: what works today keeps
+working, deviations are announced, and someone is responsible. Proposed
+release criteria (each one is testable yes/no):
+
+1. **Public contract recorded.** Tools, parameters, result shape, error
+   codes, resources and prompts are described; semantic versioning and a
+   deprecation policy are in the repository; a contract test fails on an
+   unnoticed change.
+2. **No known silent failures.** Every known "silently returns nothing or
+   the wrong thing" pitfall is covered by the validator, the routing or the
+   documentation.
+3. **Correctness is monitored.** A nightly live regression suite is green;
+   dated claims in `semantics.py` and tool descriptions are re-counted
+   periodically; the bundled ontology is compared with upstream.
+4. **The hosted variant is responsible.** Non-blocking under concurrent
+   use, rate limited, monitored, with a defined availability target and a
+   hardened container image.
+5. **Reproducible releases.** Tags, changelog, publication (PyPI and/or
+   container), pinned and tested dependencies, one source for the version
+   number.
+6. **Quality net.** CI on Linux and Windows, an end-to-end test through the
+   MCP protocol, type checking, a coverage floor.
+7. **One consistent documentation set.** Quick start per client, reference
+   generated from the code, limitations explained, no contradictions.
+8. **Governance in place.** Owner and status (prototype, pilot or
+   production), support route, agreement with the RCE data owners about
+   source changes, terms of use, `SECURITY.md`.
+
+The work packages behind these criteria are described in the document
+"RCE CHO MCP -- systeembeschrijving en route naar v1.0"
+(`docs/RCE-CHO-MCP-systeembeschrijving-en-route-naar-v1.0.docx`).
 
 ---
 
@@ -455,16 +517,19 @@ Stable public release.
 Two complementary layers:
 
 * **`tests/test_*.py`** (pytest, run via `pytest`): fast, fully offline
-  unit/registration tests -- query building, parsing, validator checks,
-  and that every tool/resource/prompt is registered with the schema and
-  annotations it should have. No live SPARQL calls; network behaviour
+  unit/registration tests (204 tests in 16 files) -- query building,
+  parsing, validator checks, routing, and that every tool/resource/prompt
+  is registered with the schema and annotations it should have. No live SPARQL calls; network behaviour
   is mocked or fixture-based. This is the regression net for the pure
   logic (it would have caught the `format_results()` variable-shadowing
   bug described in the release history as soon as it was introduced).
 * **Benchmark questions** (`tests/benchmark_*.md`): manually-run,
-  live-endpoint scenarios. Every feature must be backed by one. Each
-  benchmark contains a natural language question, expected SPARQL,
-  expected result and notes.
+  live-endpoint scenarios. Each benchmark contains a natural language
+  question, the expected modelling, an expected result and notes. They are
+  not executed automatically and their expected numbers date from when they
+  were written (each file states the date it was last verified); turning
+  them into an automated live suite is a work package for 1.0.
+  `termennetwerk.py` and `http_server.py` have no test file of their own yet.
 
 Together these ensure future improvements never reduce quality, at two
 different speeds: pytest on every change, benchmarks for live-endpoint
@@ -498,4 +563,4 @@ The long-term goal is not simply an MCP server.
 
 The goal is to create a reusable architecture for interacting with Linked Open Data through natural language.
 
-Although the first implementation targets the Dutch Cultural Heritage Objects dataset, the same architecture should eventually support additional cultural heritage datasets by replacing only the ontology module while keeping the planner, validator and execution pipeline unchanged.
+Although the first implementation targets the Dutch Cultural Heritage Objects dataset, the same architecture should eventually support additional cultural heritage datasets by replacing the ontology and dataset-semantics modules while keeping the validator, routing and execution layers unchanged.

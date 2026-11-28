@@ -19,7 +19,7 @@ Niet gebruiken:
 
 ## Verwachte uitkomst
 
-6 archeologische rijksmonumenten.
+18 archeologische rijksmonumenten (geteld 2026-11-28 met `monumenten_in_gemeente(gemeente="Houten", monument_aard="archeologisch")`; eerdere versies van dit document noemden 6, dat aantal is niet meer actueel).
 
 ## Bekende fouten
 

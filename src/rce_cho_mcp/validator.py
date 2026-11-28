@@ -94,6 +94,13 @@ _SAFE_REGISTER_URL_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Detecteert sdo:about met een cho-kennis-URI als object (zie
+# _find_images_cho_uri_about_risk): direct, of via een variabele.
+CHO_KENNIS_URI = r"<https?://linkeddata\.cultureelerfgoed\.nl/cho-kennis/"
+_ABOUT = r"(?:\w+:about|<https?://schema\.org/about>)"
+ABOUT_CHO_URI_PATTERN = re.compile(_ABOUT + r"\s+" + CHO_KENNIS_URI, re.IGNORECASE)
+ABOUT_VAR_PATTERN = re.compile(_ABOUT + r"\s+\?(\w+)", re.IGNORECASE)
+
 # Detecteert een variabele gebonden via geo:asWKT (polygoongeometrie kan
 # duizenden tekens per rij zijn -- zie _find_large_wkt_result_risk).
 WKT_BINDING_PATTERN = re.compile(r"geo:asWKT\s+\?(\w+)", re.IGNORECASE)
@@ -199,6 +206,42 @@ def _find_monument_uri_concat_risk(query: str) -> list[str]:
             f"in plaats daarvan op ceo:{var} en laat de query de URI opzoeken."
         )
     return warnings
+
+
+def _find_images_cho_uri_about_risk(query: str) -> list[str]:
+    """Detecteer een Afbeeldingen- of Bibliotheek-query waarin sdo:about een
+    cho-kennis-URI als object heeft.
+
+    Sinds de hermodellering van de Beeldbank (november 2026, gemeten
+    2026-11-24) verwijst sdo:about in de graph photos naar een monumentknoop
+    binnen de dataset zelf (.../rce/afbeeldingen/id/monument/<uuid>); geen
+    enkele sdo:about wijst nog buiten de afbeeldingen-namespace. Het oude
+    patroon geeft dus stil nul resultaten. Vangt de URI direct als object en
+    via een VALUES-lijst op de objectvariabele. Geldt ook voor de dataset
+    Bibliotheek: gemeten 2026-11-24 wijst daar evenmin een sdo:about naar een
+    cho-kennis-URI, de monumentkoppeling loopt er via hetzelfde soort knoop.
+    """
+    direct = ABOUT_CHO_URI_PATTERN.search(query)
+    via_values = any(
+        re.search(
+            rf"VALUES\s*\(?\s*\?{re.escape(var)}\b[^{{]*\{{[^}}]*{CHO_KENNIS_URI}",
+            query,
+            re.IGNORECASE,
+        )
+        for var in ABOUT_VAR_PATTERN.findall(query)
+    )
+    if not (direct or via_values):
+        return []
+    return [
+        "sdo:about heeft een cho-kennis-URI als object. In de datasets "
+        "Afbeeldingen (sinds de hermodellering van november 2026) en "
+        "Bibliotheek verwijst een foto of titel naar een monumentknoop binnen "
+        "de dataset zelf, niet naar de CHO-URI: deze query geeft altijd nul "
+        "resultaten, zonder foutmelding. Zoek op het "
+        'rijksmonumentnummer: ?id sdo:propertyID "rijksmonumentnummer" ; '
+        'sdo:value "<nummer>" . ?monument sdo:identifier ?id . ?foto sdo:about '
+        "?monument . Zie semantics_describe_topic('images') en ('library')."
+    ]
 
 
 def _find_untyped_numeric_literal_risk(query: str) -> list[str]:
@@ -413,6 +456,7 @@ def validate_sparql(query: str) -> dict:
 
     warnings.extend(_find_unsafe_label_filters(q))
     warnings.extend(_find_monument_uri_concat_risk(q))
+    warnings.extend(_find_images_cho_uri_about_risk(q))
     warnings.extend(_find_large_wkt_result_risk(q))
     warnings.extend(_find_groupby_overflow_risk(q))
     warnings.extend(_find_geosparql_timeout_risk(q))

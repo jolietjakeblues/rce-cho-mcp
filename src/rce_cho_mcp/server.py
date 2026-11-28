@@ -29,7 +29,12 @@ from rce_cho_mcp.ontology.api import (
 from rce_cho_mcp.prompts import WORKFLOW_INSTRUCTIONS
 from rce_cho_mcp.references import format_references
 from rce_cho_mcp.resolver import describe_resource, resolve_label
-from rce_cho_mcp.routing import MixedEndpointsError, execute_routed, routing_note
+from rce_cho_mcp.routing import (
+    MixedEndpointsError,
+    execute_on_dataset,
+    execute_routed,
+    routing_note,
+)
 from rce_cho_mcp.semantics import format_topic, format_topics
 from rce_cho_mcp.sparql import (
     format_results,
@@ -520,7 +525,10 @@ def validate_query(sparql_query: str) -> str:
     meerdere onafhankelijke multi-valued OPTIONAL-blokken, en een rijksmonument-/
     complex-/gezicht-/werelderfgoednummer dat via CONCAT() direct in een
     CHO-URI-pad wordt geplakt (zie prompts.py: dat padsegment is het interne
-    cultuurhistorischObjectnummer, niet dat nummer).
+    cultuurhistorischObjectnummer, niet dat nummer), en een query op de
+    datasets Afbeeldingen of Bibliotheek waarin sdo:about een cho-kennis-URI
+    als object heeft (geeft altijd nul resultaten: de koppeling loopt via een
+    monumentknoop met het rijksmonumentnummer).
 
     Valideert geen classes of properties tegen de ontologie -- gebruik
     daarvoor ontology_search()/ontology_describe_class(). Geeft platte tekst
@@ -555,8 +563,10 @@ def query_sparql(
     zijn -- zet er wel de GRAPH-clause bij. Eén query kan niet graphs van
     verschillende endpoints combineren (foutcode MIXED_ENDPOINTS) en
     SERVICE-federatie werkt niet: haal eerst op CHO de URI's of nummers op
-    en gebruik die in een VALUES-lijst in een tweede query. Zie
-    semantics_describe_topic('images') en ('library').
+    en gebruik die in een VALUES-lijst in een tweede query. Voor foto's
+    zijn dat rijksmonumentnummers (als string, bv. VALUES ?rm { "36789" }),
+    GEEN CHO-URI's: sdo:about <cho-kennis-URI> geeft daar nul resultaten.
+    Zie semantics_describe_topic('images') en ('library').
 
     FORMEEL STANDPUNT: kennis over een object (omschrijving, type,
     gebeurtenis/datering, stijl en cultuur, materiaal, ...) draagt de boolean
@@ -714,10 +724,15 @@ def query_sparql_afbeeldingen(
     GRAPH-restrictie op en een LIMIT in de query: brede GROUP BY-scans over
     deze graph lopen in een timeout.
 
-    Koppeling met het CHO-endpoint: een foto verwijst via sdo:about naar de
-    rijksmonument-URI. Het getal in die URI is het
-    cultuurhistorischObjectnummer, niet het rijksmonumentnummer -- zoek de
-    URI eerst op met query_sparql() en gebruik hem daarna hier.
+    Foto's bij een rijksmonument: zoek rechtstreeks op het
+    rijksmonumentnummer. Een foto verwijst via sdo:about naar een
+    monumentknoop binnen deze dataset (sdo:LandmarksOrHistoricalBuildings),
+    en die draagt het nummer als string:
+    ?id sdo:propertyID "rijksmonumentnummer" ; sdo:value "36789" .
+    ?monument sdo:identifier ?id . ?foto sdo:about ?monument .
+    Meerdere nummers tegelijk kan met VALUES. Gebruik hier GEEN
+    cho-kennis-URI als object van sdo:about: sinds de hermodellering van
+    november 2026 geeft dat altijd nul resultaten, zonder foutmelding.
 
     Vermeld bij het tonen van een afbeelding de maker en de licentie
     (sdo:license, overwegend CC BY-SA).
@@ -751,15 +766,20 @@ def query_sparql_bibliotheek(
 
     Twee named graphs:
     https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek/graphs/books
-    (155.422 boeken) en
+    (216.866 boeken) en
     https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek/graphs/article
-    (26.265 artikelen). Zet altijd een GRAPH-restrictie op een van beide en
-    een LIMIT in de query.
+    (120.461 artikelen). Zet altijd een GRAPH-restrictie op een van beide en
+    een LIMIT in de query. Het tijdschrift van een artikel vind je met
+    ?art sdo:isPartOf+ ?ts . ?ts a sdo:Periodical -- de keten is niet altijd
+    even lang, een vast aantal stappen mist het merendeel.
 
     Koppeling met de rest: onderwerpen (sdo:about) zijn deels CHT- en
     ABR-concepten met dezelfde URI's als in de CHO-dataset -- vind de URI met
-    zoek_concept_termennetwerk(). Een deel van de titels verwijst naar een
-    rijksmonument via sdo:identifier met sdo:propertyID "rijksmonumentnummer".
+    zoek_concept_termennetwerk(). Een deel van de titels verwijst via
+    sdo:about naar een monumentknoop binnen de dataset, die het nummer draagt:
+    ?id sdo:propertyID "rijksmonumentnummer" ; sdo:value "7882" .
+    ?m sdo:identifier ?id . ?werk sdo:about ?m . Gebruik geen cho-kennis-URI
+    als object van sdo:about: dat geeft nul resultaten.
 
     Geef in het antwoord de catalogus-link (sdo:url) mee.
 
@@ -770,6 +790,53 @@ def query_sparql_bibliotheek(
     max_rows: beperkt alleen de weergave, niet wat de query zelf ophaalt.
     """
     data = post_sparql(BIBLIOTHEEK_SPARQL_ENDPOINT, sparql_query)
+    return format_results(data, max_rows=max_rows)
+
+
+@mcp.tool(annotations={"readOnlyHint": True, "idempotentHint": True})
+@sparql_text_errors()
+def query_sparql_gemeentegeschiedenis(
+    sparql_query: str,
+    max_rows: Annotated[int, Field(ge=1, le=10_000)] = 100,
+) -> str:
+    """Voer een SPARQL SELECT of ASK query uit op het RCE
+    Gemeentegeschiedenis-endpoint: de officiele gemeentegeschiedenis van
+    Nederland vanaf 1812.
+
+    Gebruik deze tool voor vragen over de geschiedenis van gemeenten: wanneer
+    een gemeente is ontstaan of opgeheven, waaruit zij is ontstaan en waarin
+    zij is opgegaan, onder welke naam en code zij bekend was, tot welke
+    provincie zij hoorde, en hoe de gemeentegrens op een bepaald moment liep.
+    Dit is een aparte dataset
+    (https://linkeddata.cultureelerfgoed.nl/rce/gemeentegeschiedenis) in de
+    PLATO-ontologie (PREFIX plato: <https://w3id.org/plato#>), los van de
+    CEO-ontologie. Raadpleeg eerst
+    semantics_describe_topic('gemeentegeschiedenis') voor de querypaden: het
+    model werkt met attestaties en wijkt sterk af van de andere datasets.
+
+    Vier named graphs onder
+    https://linkeddata.cultureelerfgoed.nl/erfgeo/gemeentegeschiedenis/graphs/:
+    'gemeentegeschiedenis' (1.703 gemeenten, historie 1812 t/m 2021-01-01,
+    grenzen), 'tooi' (TOOI-gemeenten, herindelingen t/m 2023-01-01, koppeling
+    naar OWMS), 'identiteit' (koppeling gemeentegeschiedenis -> TOOI) en
+    'plato-skos' (vocabulaire). Zet altijd een GRAPH-restrictie en een LIMIT.
+
+    Koppeling met het CHO-endpoint: een monument hangt aan een
+    OWMS-gemeente; via de keten OWMS -> TOOI (graph 'tooi') ->
+    gemeentegeschiedenis (graph 'identiteit') kom je bij de historie van die
+    gemeente. Doe dat in twee stappen, niet in een query over beide endpoints.
+
+    Ruimtelijke query's (in welke gemeente lag dit punt in jaar X) werken
+    met geof:sfIntersects; een query met een geof:-functie wordt automatisch
+    op de Virtuoso-service van deze dataset uitgevoerd.
+
+    Geen validate_query()-voorcontrole; de CHO-specifieke regels (ceo:-paden,
+    taalgetagde labels, formeel standpunt) gelden hier niet.
+
+    max_rows: beperkt alleen de weergave, niet wat de query zelf ophaalt.
+    Selecteer geo:asWKT (grenspolygonen) alleen met een kleine LIMIT.
+    """
+    data = execute_on_dataset("gemeentegeschiedenis", sparql_query)
     return format_results(data, max_rows=max_rows)
 
 

@@ -67,7 +67,9 @@ or:
 Resolve the concept label "Utrecht".
 ```
 
-If the MCP server is connected correctly, Claude will discover and call the available tools automatically.
+If the MCP server is connected correctly, Claude will discover and call the available tools automatically (32 tools in v0.7.0-beta). The tool `ping` is the quickest check: ask Claude to call it, and it answers "RCE CHO MCP werkt.".
+
+Note: a client may keep the tool list it saw when the connector was added. After upgrading to a version with new tools (for example `query_sparql_gemeentegeschiedenis` in 0.7.0), disconnect and reconnect the server, or start a new conversation, to make them visible. `query_sparql` also routes queries on the graphs of the other datasets to the right endpoint, so those datasets stay reachable.
 
 ## Troubleshooting
 

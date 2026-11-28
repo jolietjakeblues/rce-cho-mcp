@@ -17,7 +17,7 @@ gemeente_uri: http://standaarden.overheid.nl/owms/terms/Zeist_(gemeente)
 
 ## Expected result
 
-180
+180 (geteld 2026-11-28 met `monumenten_in_gemeente`)
 
 ## Notes
 
