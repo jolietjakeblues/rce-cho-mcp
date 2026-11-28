@@ -1,4 +1,103 @@
-## rce-cho-mcp v0.7.0-beta
+# rce-cho-mcp v0.7.0-beta
+
+**Nederlands** | [English](#english)
+
+---
+
+## Nederlands
+
+Highlights sinds `v0.6.1-beta`.
+
+### Nieuw
+
+- **Gemeentegeschiedenis als vijfde dataset.** De officiële gemeentegeschiedenis
+  van Nederland vanaf 1812
+  (`https://linkeddata.cultureelerfgoed.nl/rce/gemeentegeschiedenis`,
+  opvolger van gemeentegeschiedenis.nl / ErfGeo; HG2 bestaat niet meer), in
+  de PLATO-ontologie (`https://w3id.org/plato#`). Geteld op 2026-11-20:
+  1.703 gemeenten, geschiedenis van 1812 tot en met 2021-01-01, en 3.247
+  historische grensgeometrieën
+  - Nieuwe tool `query_sparql_gemeentegeschiedenis` (in totaal 32 tools, was
+    31): oprichting en opheffing van gemeenten, herindelingen, naamvarianten,
+    CBS- en Amsterdam-codes, provincie en historische grenzen
+  - Nieuw dataset-semantiektopic `gemeentegeschiedenis`, met het
+    attestatiemodel, de herindelingsrelaties, de codes, de grenzen en de
+    koppeling OWMS -> TOOI -> gemeentegeschiedenis. Elk voorbeeld daarin is
+    uitgevoerd tegen het live endpoint
+  - Ruimtelijke queries ("in welke gemeente lag dit punt in jaar X") werken
+    met `geof:sfIntersects`. Die functie bestaat niet op het Speedy-endpoint
+    van de dataset, dus een query met een `geof:`-functie wordt automatisch
+    uitgevoerd op de Virtuoso-service van de dataset. Die service dient ook
+    als terugval wanneer het Speedy-endpoint onbereikbaar is
+  - `query_sparql` herkent de vier graphs van deze dataset en leidt zo'n
+    query om, op dezelfde manier als voor Afbeeldingen en Bibliotheek
+  - `graphs_list()`, `verwijzingen` en de verwijzingstabel in de README
+    bevatten nu de dataset, haar graphs en beide endpoints
+
+### Gewijzigd
+
+- **Afbeeldingen: foto's worden nu gevonden via rijksmonumentnummer.** De
+  Beeldbank-dataset is in november 2026 opnieuw gemodelleerd. Een foto wijst
+  niet langer met `sdo:about` naar de rijksmonument-URI van het CHO-endpoint,
+  maar naar een monumentknoop binnen de dataset zelf
+  (`.../rce/afbeeldingen/id/monument/<uuid>`, type
+  `sdo:LandmarksOrHistoricalBuildings`) die het nummer draagt als
+  `sdo:identifier` -> `sdo:propertyID "rijksmonumentnummer"` / `sdo:value`.
+  Het oude pad gaf nul resultaten zonder foutmelding. Gemeten op 2026-11-24 in
+  graph `photos`: 324.175 foto's die naar een monumentknoop wijzen, 29.075
+  monumentknopen, waarvan 28.548 een rijksmonumentnummer dragen
+  - Topic `images` herschreven: één query op het rijksmonumentnummer in plaats
+    van twee stappen via de CHO-URI, een geteste voorbeeldquery, meerdere
+    nummers tegelijk met `VALUES`, en de opmerking dat `rijksmonumentnummer`
+    op de monumentknoop staat en niet op de foto
+  - Het alternatief via graph `image` op het CHO-endpoint is behouden, met het
+    voorbehoud dat het veel minder monumenten en foto's dekt
+  - De toolbeschrijvingen van `query_sparql_afbeeldingen` en `query_sparql` en
+    de serverinstructies volgen het nieuwe pad
+  - `validate_query` waarschuwt wanneer `sdo:about` een `cho-kennis`-URI als
+    object heeft, direct of via een `VALUES`-lijst
+- **Bibliotheek: topic `library` opnieuw gemeten tegen de vernieuwde dataset.**
+  Geteld op 2026-11-24: 216.866 boeken (was 155.422) en 120.461 artikelen
+  (was 26.265) in 4.961 tijdschriften (was 658)
+  - Het tijdschrift van een artikel wordt nu gevonden met `sdo:isPartOf+`. De
+    keten heeft geen vaste lengte (nummer -> jaargang -> tijdschrift voor
+    44.320 artikelen, jaargang -> tijdschrift voor 68.447, direct voor 7.442),
+    dus het vroegere driestappenpad miste bijna twee derde
+  - Monumentkoppelingen zijn gegroeid tot 6.428 monumenten in `books` en 1.509
+    in `article`, via hetzelfde soort monumentknoop als bij Afbeeldingen
+  - De oude graph `.../graph/bib` bestaat niet meer; de waarschuwing over
+    duplicaten zonder `GRAPH`-beperking is vervallen
+  - Onderwerptermen: de catalogus schrijft ABR-termen als
+    `.../term/id/abr/<uuid>` en een kleine groep als `.../term/id/rn/<uuid>`,
+    terwijl de thesauri hetzelfde concept `.../abr/2/<uuid>` en
+    `.../rn/2/<uuid>` noemen. Het topic legt nu de conversie uit; zonder die
+    conversie levert een join voor labels niets op
+  - Nieuw gedocumenteerde velden: `sdo:isbn`, `sdo:bookEdition`,
+    `sdo:abstract`, `sdo:position`, `sdo:pagination`
+
+### Bewust ongewijzigd
+
+- `monumenten_in_gemeente()` telt opgeheven voorgangers nog steeds mee via de
+  OWMS-graph op het CHO-endpoint. Gemeentegeschiedenis wordt daarvoor niet
+  gebruikt: voor de herindelingen die er toe doen biedt die niets extra's (de
+  eigen geschiedenis stopt op 2021-01-01; 2022 en 2023 staan alleen in de
+  TOOI-graph), en het zou een afhankelijkheid tussen endpoints toevoegen. Het
+  topic `gemeenten` verwijst nu naar Gemeentegeschiedenis voor de geschiedenis
+  zelf en om per object te bepalen waar een gemeente die over meerdere
+  opvolgers is verdeeld, terecht is gekomen
+
+### Onderhoud
+
+- `sparql.py`: de endpoint-terugvallus is nu een gedeelde
+  `execute_with_fallback()`, gebruikt door het CHO-endpoint en door datasets
+  met een eigen service
+- Testsuite uitgebreid van 189 naar 204 tests
+
+Niet geaffilieerd met de Rijksdienst voor het Cultureel Erfgoed.
+
+---
+
+## English
 
 Highlights since `v0.6.1-beta`.
 

@@ -1,0 +1,43 @@
+name: Verzoek of idee
+description: Een nieuwe tool, een verbetering of een documentatiewens.
+labels: ["verzoek"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Kijk eerst of het al op de routekaart naar versie 1.0 staat (issues met het label `v1.0`).
+        **Beveiligingsproblemen** horen hier niet: stuur een e-mail naar thesauri@cultureelerfgoed.nl (zie SECURITY.md).
+  - type: checkboxes
+    id: geen-beveiliging
+    attributes:
+      label: Controle
+      options:
+        - label: Dit is geen beveiligingsprobleem. Beveiligingsproblemen meld ik per e-mail aan thesauri@cultureelerfgoed.nl, niet in een openbaar issue.
+          required: true
+  - type: textarea
+    id: probleem
+    attributes:
+      label: Welk probleem wil je oplossen?
+      description: Beschrijf wat je wilt doen of beantwoorden, niet alleen welke tool je zou willen.
+    validations:
+      required: true
+  - type: textarea
+    id: voorstel
+    attributes:
+      label: Wat stel je voor?
+  - type: textarea
+    id: alternatief
+    attributes:
+      label: Hoe doe je het nu, of welke alternatieven zie je?
+  - type: dropdown
+    id: soort
+    attributes:
+      label: Soort
+      options:
+        - Nieuwe tool of capability
+        - Verbetering van een bestaande tool
+        - Documentatie
+        - Nieuwe dataset
+        - Anders
+    validations:
+      required: true

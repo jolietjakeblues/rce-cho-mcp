@@ -1,0 +1,16 @@
+# Wie wordt automatisch om review gevraagd bij een pull request.
+# Who is automatically asked for review on a pull request.
+#
+# Beheerders / Maintainers: Joop Vanderheiden (@jolietjakeblues) en/and Ruben Schalk (@rschalkrce).
+#
+# Zodra branch protection op `main` "Require review from Code Owners" aanzet,
+# is een review van een van beide beheerders vereist.
+# Once branch protection on `main` enables "Require review from Code Owners",
+# a review from one of the two maintainers is required.
+
+*  @jolietjakeblues @rschalkrce
+
+# Kennis die met de RCE is afgestemd: vraag om een tweede paar ogen.
+# Knowledge agreed with the RCE: ask for a second pair of eyes.
+# /src/rce_cho_mcp/semantics.py
+# /src/rce_cho_mcp/prompts.py

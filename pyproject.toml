@@ -1,13 +1,18 @@
 [project]
 name = "rce-cho-mcp"
 version = "0.7.0b1"
-description = "MCP server for querying the Dutch RCE Cultural Heritage Objects linked data endpoint"
+description = "MCP server for querying the Dutch RCE cultural heritage linked data: CHO, maritime (MASS), images, library and municipal history"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "EUPL-1.2" }
 
 authors = [
-  { name = "Joop" }
+  { name = "Joop Vanderheiden" }
+]
+
+maintainers = [
+  { name = "Joop Vanderheiden" },
+  { name = "Ruben Schalk" }
 ]
 
 keywords = [

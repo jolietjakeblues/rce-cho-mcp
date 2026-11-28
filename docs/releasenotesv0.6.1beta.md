@@ -1,4 +1,66 @@
-## rce-cho-mcp v0.6.1-beta
+# rce-cho-mcp v0.6.1-beta
+
+**Nederlands** | [English](#english)
+
+---
+
+## Nederlands
+
+Bugfixrelease bovenop `v0.6.0-beta`.
+
+### Opgelost
+
+- **`query_sparql` kon de data van Afbeeldingen en Bibliotheek niet bereiken.**
+  Een query met een `GRAPH`-clause op
+  `.../rce/afbeeldingen/graphs/photos`, `.../rce/bibliotheek/graphs/books`
+  of `.../rce/bibliotheek/graphs/article` werd naar het CHO-endpoint gestuurd,
+  waar die graphs niet bestaan. Het endpoint meldt daarvoor geen fout, maar
+  geeft stilzwijgend 0 rijen terug (`ASK`: false). In een client waar het
+  model de speciale tools `query_sparql_afbeeldingen` /
+  `query_sparql_bibliotheek` niet gebruikte, was de data daardoor
+  onbereikbaar, en viel het model terug op SERVICE-federatie, die tussen
+  deze endpoints faalt
+  - `query_sparql`, `query_sparql_json` en `query_sparql_geojson` kijken nu
+    naar de graph-IRI's in de query (`GRAPH`, `FROM`, `FROM NAMED`) en voeren
+    de query uit op het endpoint waartoe die graphs behoren (Afbeeldingen,
+    Bibliotheek of MASS). Het resultaat vermeldt dat de query is omgeleid. Een
+    query zonder zo'n graph gedraagt zich precies als voorheen
+  - Een query die graphs van verschillende endpoints combineert, of die
+    `SERVICE` naar een ander RCE-endpoint gebruikt, geeft nu een duidelijke
+    `MIXED_ENDPOINTS`-melding met het tweestapsalternatief (eerst CHO, dan een
+    `VALUES`-lijst op de andere dataset) in plaats van stilzwijgend niets
+    terug te geven
+  - De serverinstructies, `graphs_list()` en de topics `images` en `library`
+    vermelden nu dat `query_sparql` plus de `GRAPH`-clause een geldige route
+    is, en dat deze data nooit "onbereikbaar" is
+
+### Gewijzigd
+
+- Topic `library`: plaatsnamen in de catalogus hebben vaak een achtervoegsel
+  tussen haakjes, bijv. `Amersfoort (stad)` (421 boeken, 239 artikelen) en
+  `Amersfoort (gemeente)`; een exacte match op `Amersfoort` geeft 0. Het topic
+  zegt nu dat je moet matchen met `STRSTARTS`/`CONTAINS`, en documenteert het
+  tweestappenrecept voor "literatuur over de monumenten van gemeente X"
+  (geverifieerd voor Amersfoort: 45 van de 460 actieve rijksmonumenten hebben
+  minstens één titel, 57 unieke titels)
+
+### Ook in deze release
+
+- De tool `verwijzingen`, de resource `rce-cho://verwijzingen` en de
+  README-sectie met verwijzingen naar de LDV en de CEO-ontologie (issue #29)
+  zijn gemerged na de tag `v0.6.0-beta` en worden hier voor het eerst
+  uitgebracht
+
+### Onderhoud
+
+- Testsuite uitgebreid van 170 naar 189 tests (endpoint-routering, gemengde
+  endpoints, SERVICE-federatie)
+
+Niet geaffilieerd met de Rijksdienst voor het Cultureel Erfgoed.
+
+---
+
+## English
 
 Fix release on top of `v0.6.0-beta`.
 

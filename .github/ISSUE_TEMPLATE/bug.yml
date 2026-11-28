@@ -1,0 +1,65 @@
+name: Bug
+description: De server crasht, een tool geeft een foutmelding of iets werkt niet zoals beschreven.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Geeft de MCP een **verkeerd of leeg antwoord zonder foutmelding**? Gebruik dan het sjabloon “Onjuist of leeg antwoord”.
+        **Beveiligingsproblemen** horen hier niet: stuur een e-mail naar thesauri@cultureelerfgoed.nl (zie SECURITY.md).
+  - type: checkboxes
+    id: geen-beveiliging
+    attributes:
+      label: Controle
+      options:
+        - label: Dit is geen beveiligingsprobleem. Beveiligingsproblemen meld ik per e-mail aan thesauri@cultureelerfgoed.nl, niet in een openbaar issue.
+          required: true
+  - type: input
+    id: versie
+    attributes:
+      label: Versie
+      description: Uit `pyproject.toml` of `pip show rce-cho-mcp`, of "gehoste variant".
+      placeholder: bijvoorbeeld 0.7.0b1
+    validations:
+      required: true
+  - type: dropdown
+    id: draai
+    attributes:
+      label: Hoe draai je de server?
+      options:
+        - Lokaal via stdio
+        - Gehoste variant (HTTP)
+        - Docker
+        - Anders
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Client
+      description: Welke MCP-client gebruik je?
+      placeholder: bijvoorbeeld Claude Desktop, LM Studio, Cursor
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      placeholder: bijvoorbeeld monumenten_in_gemeente
+  - type: textarea
+    id: wat
+    attributes:
+      label: Wat gebeurt er?
+      description: Plak de foutmelding of uitvoer, inclusief eventuele foutcode (bijvoorbeeld TIMEOUT of MIXED_ENDPOINTS).
+    validations:
+      required: true
+  - type: textarea
+    id: verwacht
+    attributes:
+      label: Wat verwachtte je?
+    validations:
+      required: true
+  - type: textarea
+    id: reproductie
+    attributes:
+      label: Hoe kan ik het nabootsen?
+      description: De aanroep met parameters, of de SPARQL-query.
+      render: text
