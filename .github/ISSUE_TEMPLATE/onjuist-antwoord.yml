@@ -1,0 +1,71 @@
+name: Onjuist of leeg antwoord
+description: De MCP geeft een verkeerd antwoord of stil niets terug, zonder foutmelding.
+labels: ["kennisfout"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dit is het belangrijkste soort melding voor dit project: een query of tool die **geen foutmelding geeft maar niets of iets verkeerds teruggeeft**.
+        Is de brondata zelf onjuist (bijvoorbeeld een verkeerd geregistreerd monument)? Dat is een zaak van de beheerders van de Linked Data Voorziening van de RCE, niet van deze MCP.
+        **Beveiligingsproblemen** horen hier niet: stuur een e-mail naar thesauri@cultureelerfgoed.nl (zie SECURITY.md).
+  - type: checkboxes
+    id: geen-beveiliging
+    attributes:
+      label: Controle
+      options:
+        - label: Dit is geen beveiligingsprobleem. Beveiligingsproblemen meld ik per e-mail aan thesauri@cultureelerfgoed.nl, niet in een openbaar issue.
+          required: true
+  - type: input
+    id: versie
+    attributes:
+      label: Versie
+      placeholder: bijvoorbeeld 0.7.0b1, of "gehoste variant"
+    validations:
+      required: true
+  - type: dropdown
+    id: dataset
+    attributes:
+      label: Om welke dataset gaat het?
+      options:
+        - CHO (cultuurhistorische objecten)
+        - MASS (maritiem erfgoed)
+        - Afbeeldingen (Beeldbank)
+        - Bibliotheek
+        - Gemeentegeschiedenis
+        - Kadaster KKG (percelen)
+        - Termennetwerk
+        - Weet ik niet
+    validations:
+      required: true
+  - type: textarea
+    id: vraag
+    attributes:
+      label: De vraag of aanroep
+      description: Wat vroeg je, en welke tool of query is uitgevoerd? Plak de SPARQL-query of de parameters.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: gevonden
+    attributes:
+      label: Wat kwam er terug?
+    validations:
+      required: true
+  - type: textarea
+    id: verwacht
+    attributes:
+      label: Wat had er terug moeten komen, en hoe weet je dat?
+      description: Een link naar de Linked Data Voorziening of een andere bron waarmee je het kunt controleren, is erg waardevol.
+    validations:
+      required: true
+  - type: input
+    id: datum
+    attributes:
+      label: Wanneer heb je dit gezien?
+      description: De brondata verandert; de datum helpt bij het nabootsen.
+      placeholder: bijvoorbeeld 2026-11-28
+  - type: textarea
+    id: validatie
+    attributes:
+      label: Had validate_query dit moeten signaleren?
+      description: Heb je de query gevalideerd, en wat meldde de validator? Dit helpt bij het bepalen of een nieuwe controle nodig is.

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Beveiligingsprobleem melden
+    url: https://github.com/jolietjakeblues/rce-cho-mcp/blob/main/SECURITY.md
+    about: Meld kwetsbaarheden niet in een openbaar issue. Stuur een e-mail naar thesauri@cultureelerfgoed.nl, zie SECURITY.md.
+  - name: Fout in de brondata van de RCE
+    url: https://linkeddata.cultureelerfgoed.nl/
+    about: Klopt de data zelf niet (bijvoorbeeld een verkeerd geregistreerd monument)? Dat is een zaak van de beheerders van de Linked Data Voorziening, niet van deze MCP.
