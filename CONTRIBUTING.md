@@ -82,6 +82,18 @@ Dezelfde feiten staan op meerdere plekken. Controleer bij een wijziging in elk g
 
 `mcp` staat bewust op `>=1.30,<2` (Dependabot slaat 2.x over: dat vraagt een migratie van FastMCP). Voeg nieuwe afhankelijkheden alleen toe als het echt nodig is en leg uit waarom.
 
+### Branches, versies en releases
+
+- **`main` is altijd releasebaar.** Werk in een kortlevende branch vanaf een actuele `main` met een korte naam (bijvoorbeeld `fix-validator` of `add-secdocs`). GitHub verwijdert de branch bij het mergen automatisch; ruim lokale restanten op met `git branch -d <naam>`. Laat geen oude branches staan.
+- **Versies** volgen semantisch versiebeheer met een pre-releasesuffix: `0.7.0b1` in `pyproject.toml` hoort bij de tag en release `v0.7.0-beta`. Tot 1.0 is een minor-versie (0.x.0) nieuwe functionaliteit of een wijziging van het contract, en een patch-versie (0.x.y) een bugfix.
+- **Een release maken** (alleen de beheerders):
+  1. Schrijf `docs/releasenotesv<versie>beta.md`, tweetalig.
+  2. Werk `CHANGELOG.md` bij.
+  3. Zet het versienummer in `pyproject.toml` en `src/rce_cho_mcp/config.py` (`USER_AGENT`) en in de documentatie die het noemt.
+  4. Merge de pull request naar `main`; CI moet slagen.
+  5. Maak de tag en de GitHub-release als pre-release op `main`, met de releasenotes als tekst: `gh release create v0.x.y-beta --target main --prerelease --title "rce-cho-mcp v0.x.y-beta" --notes-file docs/releasenotesv0.x.ybeta.md`.
+- **Elke versie met releasenotes krijgt een tag en een release.** Een bestaande tag of release wijzig je niet achteraf (niet hernoemen, niet verplaatsen); maak bij een fout een nieuwe patch-versie.
+
 ### Licentie
 
 Door bij te dragen ga je ermee akkoord dat je bijdrage onder de [EUPL-1.2](LICENSE) wordt gepubliceerd, zoals de rest van het project.
@@ -169,6 +181,18 @@ The same facts appear in several places. When making a change, check at least:
 ### Dependencies
 
 `mcp` is deliberately pinned to `>=1.30,<2` (Dependabot skips 2.x: that requires a FastMCP migration). Only add new dependencies when truly necessary and explain why.
+
+### Branches, versions and releases
+
+- **`main` is always releasable.** Work in a short-lived branch from an up-to-date `main` with a short name (for example `fix-validator` or `add-secdocs`). GitHub deletes the branch automatically on merge; clean up local leftovers with `git branch -d <name>`. Do not leave old branches around.
+- **Versions** follow semantic versioning with a pre-release suffix: `0.7.0b1` in `pyproject.toml` belongs to the tag and release `v0.7.0-beta`. Until 1.0 a minor version (0.x.0) means new functionality or a change to the contract, and a patch version (0.x.y) a bug fix.
+- **Making a release** (maintainers only):
+  1. Write `docs/releasenotesv<version>beta.md`, bilingual.
+  2. Update `CHANGELOG.md`.
+  3. Set the version number in `pyproject.toml` and `src/rce_cho_mcp/config.py` (`USER_AGENT`) and in the documentation that mentions it.
+  4. Merge the pull request into `main`; CI must pass.
+  5. Create the tag and the GitHub release as a pre-release on `main`, with the release notes as text: `gh release create v0.x.y-beta --target main --prerelease --title "rce-cho-mcp v0.x.y-beta" --notes-file docs/releasenotesv0.x.ybeta.md`.
+- **Every version with release notes gets a tag and a release.** You do not change an existing tag or release afterwards (no renaming, no moving); for a mistake, make a new patch version.
 
 ### License
 

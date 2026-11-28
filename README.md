@@ -228,6 +228,7 @@ Pas de paden aan naar je eigen installatie. Zie [docs/INSTALL.md](docs/INSTALL.m
 - [docs/CLAUDE_DESKTOP.md](docs/CLAUDE_DESKTOP.md) en [docs/LM_STUDIO.md](docs/LM_STUDIO.md): clientconfiguratie
 - [docs/CAPABILITIES.md](docs/CAPABILITIES.md): alle capabilities, patronen en bekende beperkingen
 - [docs/architecture.md](docs/architecture.md): architectuur, modules, testen en route naar 1.0
+- [CHANGELOG.md](CHANGELOG.md): overzicht van wijzigingen per versie
 - `docs/releasenotesv*.md`: releasenotes per versie
 
 ### Ontwerpprincipe
@@ -457,6 +458,7 @@ Adjust the paths to your own installation. See [docs/INSTALL.md](docs/INSTALL.md
 - [docs/CLAUDE_DESKTOP.md](docs/CLAUDE_DESKTOP.md) and [docs/LM_STUDIO.md](docs/LM_STUDIO.md): client configuration
 - [docs/CAPABILITIES.md](docs/CAPABILITIES.md): all capabilities, patterns and known limitations
 - [docs/architecture.md](docs/architecture.md): architecture, modules, testing and the route to 1.0
+- [CHANGELOG.md](CHANGELOG.md): overview of changes per version
 - `docs/releasenotesv*.md`: release notes per version
 
 ### Design principle
