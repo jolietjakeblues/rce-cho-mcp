@@ -19,6 +19,8 @@ from rce_cho_mcp.config import (
     BIBLIOTHEEK_SPARQL_ENDPOINT,
     CHO_DATASET_ENDPOINT,
     CHO_SERVICE_ENDPOINT,
+    GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT,
+    GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT,
     MASS_SPARQL_ENDPOINT,
 )
 from rce_cho_mcp.ontology.loader import ONTOLOGY_FILE
@@ -62,6 +64,13 @@ LDV_DATASETS = [
         "endpoint": BIBLIOTHEEK_SPARQL_ENDPOINT,
         "tool": "query_sparql_bibliotheek",
     },
+    {
+        "naam": "Gemeentegeschiedenis (gemeenten en grenzen vanaf 1812)",
+        "frontend": f"{LDV_RCE_ACCOUNT}/gemeentegeschiedenis",
+        "sparql_editor": f"{LDV_RCE_ACCOUNT}/gemeentegeschiedenis/sparql",
+        "endpoint": GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT,
+        "tool": "query_sparql_gemeentegeschiedenis",
+    },
 ]
 
 _HEADER_FIELD_RE = re.compile(r"^#\s*(Version|Modified):\s*(\S+)", re.MULTILINE)
@@ -100,6 +109,11 @@ def format_references() -> str:
         f"- CHO, fallback-endpoint (service 'cho'): {CHO_SERVICE_ENDPOINT}",
         "  Wordt automatisch gebruikt als het CHO-endpoint hierboven niet",
         "  bereikbaar is of een 502/503/504 geeft.",
+        "- Gemeentegeschiedenis, service-endpoint (service"
+        f" 'gemeentegeschiedenis'): {GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT}",
+        "  Fallback, en eerste keus voor ruimtelijke query's (geof:-functies",
+        "  werken alleen op deze service).",
+        "- PLATO-ontologie (model van Gemeentegeschiedenis): https://w3id.org/plato",
         "",
         "CEO-ontologie (Cultureel Erfgoed Ontologie):",
         f"- Ontologie-URI (opent in de LDV): {CEO_ONTOLOGY_URI}",

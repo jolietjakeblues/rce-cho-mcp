@@ -86,3 +86,34 @@ def test_gemeenten_topic_covers_herindelingen():
 def test_images_and_library_topics_point_to_their_own_tools():
     assert "query_sparql_afbeeldingen" in describe_topic("images")["description"]
     assert "query_sparql_bibliotheek" in describe_topic("library")["description"]
+
+
+def test_gemeentegeschiedenis_topic_exists_and_points_to_its_tool():
+    data = describe_topic("gemeentegeschiedenis")
+    assert data["found"] is True
+    assert "query_sparql_gemeentegeschiedenis" in data["description"]
+    assert "https://w3id.org/plato#" in data["description"]
+    # De taalgetagde-toponiemvalkuil is de eerste fout die een model hier maakt.
+    assert any("taalgetagd" in p["guidance"] for p in data["patterns"])
+    assert "gemeentegeschiedenis" in describe_topic("gemeenten")["description"]
+
+
+def test_images_topic_uses_monument_node_not_cho_uri():
+    """Na de hermodellering van de Beeldbank (2026-11) loopt de koppeling via
+    een monumentknoop met het rijksmonumentnummer, niet via de CHO-URI."""
+    patterns = {p["name"]: p for p in describe_topic("images")["patterns"]}
+    fotos = patterns["Foto's bij een rijksmonument"]
+    assert "sdo:identifier" in fotos["path"]
+    assert 'sdo:propertyID "rijksmonumentnummer"' in fotos["guidance"]
+    assert "sdo:LandmarksOrHistoricalBuildings" in fotos["guidance"]
+    assert "329.420" not in fotos["guidance"]
+    assert "MONUMENTKNOOP" in patterns["Identificatienummers en licentie"]["guidance"]
+
+
+def test_library_topic_uses_variable_length_periodical_path():
+    """De keten artikel -> tijdschrift is niet altijd drie stappen lang
+    (gemeten 2026-11-24): het topic moet sdo:isPartOf+ aanraden."""
+    topic = describe_topic("library")
+    assert "216.866" in topic["description"]
+    patterns = {p["name"]: p for p in topic["patterns"]}
+    assert "sdo:isPartOf+ ?tijdschrift" in patterns["Tijdschriftartikelen"]["guidance"]

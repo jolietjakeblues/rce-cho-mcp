@@ -119,7 +119,16 @@ def execute_sparql(query: str, timeout: int = 30) -> dict:
     endpoints = [SPARQL_ENDPOINT]
     if SPARQL_FALLBACK_ENDPOINT and SPARQL_FALLBACK_ENDPOINT != SPARQL_ENDPOINT:
         endpoints.append(SPARQL_FALLBACK_ENDPOINT)
+    return execute_with_fallback(endpoints, query, timeout)
 
+
+def execute_with_fallback(endpoints: list[str], query: str, timeout: int = 30) -> dict:
+    """Probeer de endpoints in volgorde; ga alleen naar de volgende als een
+    endpoint onbereikbaar is of een gateway-fout (502/503/504) geeft.
+
+    Gedeeld door execute_sparql() (CHO) en routing.py (datasets met een eigen
+    fallback-service, zoals gemeentegeschiedenis).
+    """
     for index, endpoint in enumerate(endpoints):
         is_last_attempt = index == len(endpoints) - 1
 

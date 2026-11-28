@@ -4,7 +4,7 @@ RIJKSDIENST VOOR HET CULTUREEL ERFGOED
 
 ### Wat het is, waarom het nodig is en hoe het werkt 
 
-_Achtergrondnotitie · juli 2026 Opgesteld voor collega's zonder technische achtergrond_ Joop Vanderheiden 
+_Achtergrondnotitie · juli 2026, bijgewerkt november 2026 (v0.7.0-beta) Opgesteld voor collega's zonder technische achtergrond_ Joop Vanderheiden 
 
 ## 1. In het kort 
 
@@ -110,7 +110,7 @@ De connector houdt geen afzonderlijke lokale kopie van de volledige brondata bij
 
 ## 8. De tools van de RCE CHO-connector 
 
-De RCE CHO-connector biedt op dit moment 31 acties aan. De NL-GOV- en Kadaster-connectors hebben een vergelijkbare set, toegespitst op hun eigen bronnen. Elke tool vormt een vaste bouwsteen voor een specifieke taak. De tools van de RCE CHO-connector vallen in vijf groepen uiteen. 
+De RCE CHO-connector biedt op dit moment 32 acties aan. De NL-GOV- en Kadaster-connectors hebben een vergelijkbare set, toegespitst op hun eigen bronnen. Elke tool vormt een vaste bouwsteen voor een specifieke taak. De tools van de RCE CHO-connector vallen in vijf groepen uiteen. 
 
 ### A. De data en ontologie verkennen 
 
@@ -138,7 +138,7 @@ Deze tools helpen om vast te stellen welke objecttypen, eigenschappen, relaties 
 
 Deze tools voeren zoekopdrachten uit op de beschikbare databank. 
 
-- **Query sparql:** voert een SPARQL-query uit en geeft het resultaat in een leesbare vorm terug. 
+- **Query sparql:** voert een SPARQL-query uit en geeft het resultaat in een leesbare vorm terug. Verwijst de query naar een graph van een van de aparte gegevensbestanden (Beeldbank, bibliotheek, maritiem of gemeentegeschiedenis), dan stuurt de connector hem zelf naar het juiste endpoint. 
 
 - **Query sparql json:** voert dezelfde soort query uit en levert technische JSON-uitvoer voor verdere verwerking. 
 
@@ -149,6 +149,8 @@ Deze tools voeren zoekopdrachten uit op de beschikbare databank.
 - **Query sparql afbeeldingen:** bevraagt het aparte gegevensbestand van de Beeldbank van de RCE (foto's, bouwtekeningen en prenten), inclusief maker, datum, licentie en de koppeling met rijksmonumenten. 
 
 - **Query sparql bibliotheek:** bevraagt de aparte bibliotheekcatalogus van de RCE (boeken en tijdschriftartikelen), met onderwerpen, plaatsen en verwijzingen naar rijksmonumenten. 
+
+- **Query sparql gemeentegeschiedenis:** bevraagt de officiële gemeentegeschiedenis van Nederland vanaf 1812: wanneer een gemeente is ontstaan of opgeheven, waarin zij is opgegaan, en hoe de gemeentegrens op een bepaald moment liep. 
 
 ### C. Begrippen herkennen en vertalen 
 

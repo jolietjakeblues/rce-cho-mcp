@@ -27,9 +27,11 @@ import re
 from rce_cho_mcp.config import (
     AFBEELDINGEN_SPARQL_ENDPOINT,
     BIBLIOTHEEK_SPARQL_ENDPOINT,
+    GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT,
+    GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT,
     MASS_SPARQL_ENDPOINT,
 )
-from rce_cho_mcp.sparql import execute_sparql, post_sparql
+from rce_cho_mcp.sparql import execute_sparql, execute_with_fallback, post_sparql
 
 _LD = "https://linkeddata.cultureelerfgoed.nl"
 _CHT = "https://data.cultureelerfgoed.nl/term/id/cht/thesaurus"
@@ -68,6 +70,16 @@ OTHER_DATASETS: dict[str, dict] = {
             f"{_LD}/rce/mass/",
             "https://mass.cultureelerfgoed.nl/graph/",
         ),
+        "exact": (),
+        "shared": (),
+    },
+    "gemeentegeschiedenis": {
+        "label": "RCE Gemeentegeschiedenis",
+        "endpoint": GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT,
+        # Virtuoso-service: fallback, en eerste keus bij geof:-functies.
+        "service": GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT,
+        "tool": "query_sparql_gemeentegeschiedenis",
+        "prefixes": (f"{_LD}/erfgeo/gemeentegeschiedenis/",),
         "exact": (),
         "shared": (),
     },
@@ -175,4 +187,33 @@ def execute_routed(query: str, timeout: int = 30) -> tuple[dict, str]:
     key = resolve_dataset(query)
     if key == "cho":
         return execute_sparql(query, timeout=timeout), key
-    return post_sparql(OTHER_DATASETS[key]["endpoint"], query, timeout=timeout), key
+    return execute_on_dataset(key, query, timeout=timeout), key
+
+
+_GEOF_RE = re.compile(r"\bgeof:|/def/function/geosparql/", re.IGNORECASE)
+
+
+def dataset_endpoints(dataset_key: str, query: str) -> list[str]:
+    """De endpoints van een dataset, in de volgorde waarin ze geprobeerd
+    worden. Heeft de dataset een Virtuoso-service en gebruikt de query een
+    GeoSPARQL-functie (geof:), dan gaat die service voorop: het
+    Speedy-endpoint kent die functies niet (live getest 2026-11-20 op
+    gemeentegeschiedenis: geof:sfIntersects geeft daar "Unknown function").
+    """
+    dataset = OTHER_DATASETS[dataset_key]
+    endpoints = [dataset["endpoint"]]
+    service = dataset.get("service")
+    if service and service != dataset["endpoint"]:
+        endpoints.append(service)
+        if _GEOF_RE.search(query):
+            endpoints.reverse()
+    return endpoints
+
+
+def execute_on_dataset(dataset_key: str, query: str, timeout: int = 30) -> dict:
+    """Voer een query uit op een dataset buiten CHO, zonder naar de
+    graph-IRI's te kijken (voor de eigen tool van die dataset)."""
+    endpoints = dataset_endpoints(dataset_key, query)
+    if len(endpoints) == 1:
+        return post_sparql(endpoints[0], query, timeout=timeout)
+    return execute_with_fallback(endpoints, query, timeout=timeout)

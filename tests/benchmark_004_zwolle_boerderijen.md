@@ -25,54 +25,58 @@ Zwolle
 OWMS concept
 ↓
 ceo:heeftGemeente
-OWMS concept
-↓
-ceo:heeftGemeente
+```
+
+(via `ceo:heeftBasisregistratieRelatie`; gebruik `resolve_gemeente()` of `monumenten_in_gemeente()`.)
 
 Niet gebruiken:
 
+```text
 ceo:locatienaam = "Zwolle"
+```
 
 behalve als fallback wanneer de gemeente-relatie ontbreekt.
 
-Functie
+### Functie
 
 Gebruik:
 
+```text
 ceo:heeftOorspronkelijkeFunctie
 ↓
 ceo:heeftFunctieNaam
 ↓
 skos:prefLabel = "Boerderij"
+```
 
 of een gerelateerde boerderijfunctie.
 
-Gebruik niet:
+Gebruik niet omschrijving of naam als primaire selectie.
 
-omschrijving
-naam
-
-als primaire selectie.
-
-Juridische status
+### Juridische status
 
 Gebruik:
 
+```text
 ceo:heeftJuridischeStatus
 ↓
 skos:prefLabel = "rijksmonument"
-Verwachte uitkomst
+```
+
+## Verwachte uitkomst
 
 Een lijst van rijksmonumentale boerderijen in Zwolle.
 
 De exacte aantallen kunnen veranderen door mutaties in het register.
 
-Veelgemaakte fouten
-zoeken op locatienaam in plaats van gemeente
-zoeken op omschrijving in plaats van functie
-juridische status overslaan
-boerderij afleiden uit vrije tekst
-Belangrijk leerpunt
+## Veelgemaakte fouten
+
+- zoeken op locatienaam in plaats van gemeente
+- zoeken op omschrijving in plaats van functie
+- juridische status overslaan
+- boerderij afleiden uit vrije tekst
+
+## Belangrijk leerpunt
 
 Boerderij is een functie.
 

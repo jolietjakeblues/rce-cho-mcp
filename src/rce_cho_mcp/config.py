@@ -60,7 +60,7 @@ for _row in KNOWN_GRAPH_ROWS:
 
 del _row
 
-USER_AGENT = "rce-cho-mcp/0.6.1b1"
+USER_AGENT = "rce-cho-mcp/0.7.0b1"
 
 # Kadaster Kennisgraph (KKG) SPARQL-endpoint, gebruikt door brk_spatial.py voor
 # de spatial join tussen RCE-monumentgeometrie en Kadaster-percelen. Zelfde
@@ -85,7 +85,8 @@ MASS_SPARQL_ENDPOINT = os.getenv(
 
 # RCE Afbeeldingen (Beeldbank): aparte dataset/endpoint met foto's,
 # bouwtekeningen en prenten in schema.org-vocabulaire (sdo:Photograph /
-# ImageObject), gekoppeld aan rijksmonumenten via sdo:about. Zie
+# ImageObject), gekoppeld aan rijksmonumenten via sdo:about -> monumentknoop
+# met het rijksmonumentnummer als sdo:identifier (sinds november 2026). Zie
 # semantics_describe_topic('images'). Live getest (2026-11-17): de hoofddata
 # staat in de named graph .../rce/afbeeldingen/graphs/photos (~18,9 miljoen
 # triples, 565.170 foto's).
@@ -96,12 +97,34 @@ AFBEELDINGEN_SPARQL_ENDPOINT = os.getenv(
 
 # RCE Bibliotheek: aparte dataset/endpoint met de bibliotheekcatalogus
 # (boeken en tijdschriftartikelen) in schema.org-vocabulaire. Zie
-# semantics_describe_topic('library'). Live getest (2026-11-17): named graphs
-# .../rce/bibliotheek/graphs/books (155.422 boeken) en .../graphs/article
-# (26.265 artikelen).
+# semantics_describe_topic('library'). Live geteld (2026-11-24, na de
+# vernieuwing van de dataset): named graphs
+# .../rce/bibliotheek/graphs/books (216.866 boeken) en .../graphs/article
+# (120.461 artikelen).
 BIBLIOTHEEK_SPARQL_ENDPOINT = os.getenv(
     "BIBLIOTHEEK_SPARQL_ENDPOINT",
     "https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/bibliotheek/sparql",
+)
+
+# RCE Gemeentegeschiedenis: de officiele gemeentegeschiedenis als linked data
+# (opvolger van gemeentegeschiedenis.nl / ErfGeo; HG2 bestaat niet meer), in
+# de PLATO-ontologie (https://w3id.org/plato#). Zie
+# semantics_describe_topic('gemeentegeschiedenis'). Live getest (2026-11-20):
+# vier named graphs (.../erfgeo/gemeentegeschiedenis/graphs/...), 1.703
+# gemeenten vanaf 1812 met 3.247 historische grensgeometrieen.
+GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT = os.getenv(
+    "GEMEENTEGESCHIEDENIS_SPARQL_ENDPOINT",
+    "https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/gemeentegeschiedenis/sparql",
+)
+
+# Virtuoso-service van dezelfde dataset. Twee rollen: fallback als het
+# endpoint hierboven niet bereikbaar is, en EERSTE keus voor ruimtelijke
+# query's -- live getest (2026-11-20): geof:sfIntersects werkt hier wel,
+# op het Speedy-endpoint hierboven niet ("Unknown function").
+GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT = os.getenv(
+    "GEMEENTEGESCHIEDENIS_SERVICE_ENDPOINT",
+    "https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/gemeentegeschiedenis"
+    "/services/gemeentegeschiedenis/sparql",
 )
 
 # Public, unauthenticated GraphQL API of the NDE Network of Terms

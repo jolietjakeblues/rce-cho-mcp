@@ -14,3 +14,4 @@ venv/
 Thumbs.db
 
 .claude/settings.local.json
+docs/RCE-CHO-MCP-systeembeschrijving-en-route-naar-v1.0.docx

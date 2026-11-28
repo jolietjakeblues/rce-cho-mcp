@@ -23,7 +23,7 @@ Het doel is niet alleen het uitvoeren van SPARQL, maar betrouwbare interactie me
 
 ### Status
 
-Beta (v0.6.1-beta).
+Beta (v0.7.0-beta). De server biedt 32 tools, 5 resources en 2 prompts, 17 dataset-semantiektopics en bevraagt vijf RCE-datasets (CHO, MASS, Afbeeldingen, Bibliotheek, Gemeentegeschiedenis) plus het Kadaster KKG en het NDE Termennetwerk. Het contract (toolnamen, parameters, foutcodes) kan tot 1.0 nog wijzigen; de route naar 1.0 staat in [docs/architecture.md](docs/architecture.md).
 
 Niet geaffilieerd met de Rijksdienst voor het Cultureel Erfgoed.
 
@@ -107,8 +107,9 @@ Het RCE linked data-ecosysteem bestaat uit meerdere lagen.
 | MASS | <https://linkeddata.cultureelerfgoed.nl/rce/mass> | `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/mass/sparql` | `query_sparql_mass` |
 | Afbeeldingen | <https://linkeddata.cultureelerfgoed.nl/rce/afbeeldingen> | `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/afbeeldingen/sparql` | `query_sparql_afbeeldingen` |
 | Bibliotheek | <https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek> | `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/bibliotheek/sparql` | `query_sparql_bibliotheek` |
+| Gemeentegeschiedenis | <https://linkeddata.cultureelerfgoed.nl/rce/gemeentegeschiedenis> | `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/gemeentegeschiedenis/sparql` | `query_sparql_gemeentegeschiedenis` |
 
-`query_sparql` herkent een `GRAPH`-clause op een graph van Afbeeldingen, Bibliotheek of MASS en voert de query dan automatisch op dat endpoint uit; de aparte tools zijn dus niet strikt nodig. Elke dataset heeft in de frontend een SPARQL-editor op `<frontend-URL>/sparql`. Voor CHO gebruikt de server daarnaast een fallback-endpoint: `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/cho/services/cho/sparql`.
+`query_sparql` herkent een `GRAPH`-clause op een graph van Afbeeldingen, Bibliotheek, Gemeentegeschiedenis of MASS en voert de query dan automatisch op dat endpoint uit; de aparte tools zijn dus niet strikt nodig. Elke dataset heeft in de frontend een SPARQL-editor op `<frontend-URL>/sparql`. Voor CHO gebruikt de server daarnaast een fallback-endpoint: `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/cho/services/cho/sparql`. Gemeentegeschiedenis is de officiële gemeentegeschiedenis vanaf 1812 (PLATO-ontologie, <https://w3id.org/plato>); de service `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/gemeentegeschiedenis/services/gemeentegeschiedenis/sparql` dient als fallback en wordt gebruikt voor ruimtelijke query's.
 
 **CEO-ontologie**
 
@@ -162,11 +163,12 @@ Validatiechecks omvatten onder meer:
 - `ORDER BY` gecombineerd met `OPTIONAL`-joins, wat consistent een HTTP 504 veroorzaakt op dit endpoint
 - meerdere onafhankelijke `OPTIONAL`-blokken in één query, wat een cartesisch product oplevert in plaats van losse feiten
 - een rijksmonument-/complex-/gezicht-/werelderfgoednummer dat via `CONCAT()` direct in een CHO-URI-pad wordt geplakt (dat padsegment is het interne `cultuurhistorischObjectnummer`, niet dat nummer)
+- een query op de datasets Afbeeldingen of Bibliotheek waarin `sdo:about` een `cho-kennis`-URI als object heeft (geeft altijd nul resultaten; de koppeling loopt via een monumentknoop met het rijksmonumentnummer)
 - een kennispad met gemengde `ceo:formeelStandpunt`-waarden (`ceo:heeftOmschrijving`, `ceo:heeftType`, `ceo:heeftGebeurtenis`, `ceo:heeftStijlEnCultuur`, `ceo:heeftMateriaal`, `ceo:heeftKennisregistratie`) dat zonder `ceo:formeelStandpunt` wordt gebruikt
 
-**Uitvoering:** `query_sparql`, `query_sparql_json`, `query_sparql_geojson`, `query_sparql_mass`, `query_sparql_afbeeldingen`, `query_sparql_bibliotheek`, `convert_rd_to_wgs84`
+**Uitvoering:** `query_sparql`, `query_sparql_json`, `query_sparql_geojson`, `query_sparql_mass`, `query_sparql_afbeeldingen`, `query_sparql_bibliotheek`, `query_sparql_gemeentegeschiedenis`, `convert_rd_to_wgs84`
 
-`query_sparql` geeft leesbare tekst terug met geclassificeerde foutcodes bij falen. `query_sparql_json` geeft ruwe SPARQL JSON terug voor agents, tabellen, benchmarks en vervolgverwerking. `query_sparql_geojson` converteert SELECT-resultaten met een WKT-geometrievariabele naar een GeoJSON FeatureCollection. `query_sparql_mass` bevraagt de aparte RCE MASS-dataset (maritiem erfgoed, eigen schema.org-achtige vocabulaire) in plaats van het CHO-endpoint — zie `semantics_describe_topic('maritime')`. `query_sparql_afbeeldingen` bevraagt de aparte dataset Afbeeldingen (Beeldbank RCE, graph `photos`) en `query_sparql_bibliotheek` de aparte dataset Bibliotheek (graphs `books` en `article`), beide met schema.org-vocabulaire — zie `semantics_describe_topic('images')` en `semantics_describe_topic('library')`. `convert_rd_to_wgs84` converteert een enkel RD New-coördinatenpaar (EPSG:28992) naar WGS84.
+`query_sparql` geeft leesbare tekst terug met geclassificeerde foutcodes bij falen. `query_sparql_json` geeft ruwe SPARQL JSON terug voor agents, tabellen, benchmarks en vervolgverwerking. `query_sparql_geojson` converteert SELECT-resultaten met een WKT-geometrievariabele naar een GeoJSON FeatureCollection. `query_sparql_mass` bevraagt de aparte RCE MASS-dataset (maritiem erfgoed, eigen schema.org-achtige vocabulaire) in plaats van het CHO-endpoint — zie `semantics_describe_topic('maritime')`. `query_sparql_afbeeldingen` bevraagt de aparte dataset Afbeeldingen (Beeldbank RCE, graph `photos`) en `query_sparql_bibliotheek` de aparte dataset Bibliotheek (graphs `books` en `article`), beide met schema.org-vocabulaire — zie `semantics_describe_topic('images')` en `semantics_describe_topic('library')`. `convert_rd_to_wgs84` converteert een enkel RD New-coördinatenpaar (EPSG:28992) naar WGS84. Fouten krijgen een code met advies: `TIMEOUT`, `GROUPBY_OVERFLOW`, `SYNTAX`, `ENDPOINT_UNAVAILABLE`, `HTTP_ERROR` of `MIXED_ENDPOINTS` (een query die graphs van verschillende endpoints combineert).
 
 **Endpoints.** Standaard gaan queries naar het "Speedy"-endpoint (standaardconform SPARQL 1.1, en het endpoint dat GeoSPARQL-functies zoals `geof:area()` daadwerkelijk ondersteunt). Als dat endpoint onbereikbaar is of een gateway-foutmelding geeft (502/503/504), probeert `execute_sparql()` automatisch één keer opnieuw tegen het "Virtuoso"-endpoint. Welk van de twee endpoints de hierboven genoemde query-eigenaardigheden (GROUP BY-overflow, ORDER BY+OPTIONAL-504, geof:sfWithin-timeout) exact geeft, is niet per-endpoint herverifieerd; de validator waarschuwt er hoe dan ook voor. Override met de omgevingsvariabelen `SPARQL_ENDPOINT` en `SPARQL_FALLBACK_ENDPOINT`.
 
@@ -199,9 +201,11 @@ pip install -e ".[dev]"
 pytest
 ```
 
-De testsuite draait volledig offline (gemockte/gefixeerde data, geen live SPARQL-calls) en dekt querybouw, validatie, parsing en de MCP-tool-/resource-/prompt-registratie.
+De testsuite (204 tests) draait volledig offline (gemockte/gefixeerde data, geen live SPARQL-calls) en dekt querybouw, validatie, routering, parsing en de MCP-tool-/resource-/prompt-registratie. De scenario's in `tests/benchmark_*.md` worden handmatig tegen de live endpoints uitgevoerd.
 
 ### Configuratie Claude Desktop
+
+Pas de paden aan naar je eigen installatie. Zie [docs/INSTALL.md](docs/INSTALL.md), [docs/CLAUDE_DESKTOP.md](docs/CLAUDE_DESKTOP.md) en [docs/LM_STUDIO.md](docs/LM_STUDIO.md) voor installatie, HTTP-gebruik, configuratievariabelen en andere clients.
 
 ```json
 {
@@ -217,6 +221,14 @@ De testsuite draait volledig offline (gemockte/gefixeerde data, geen live SPARQL
   }
 }
 ```
+
+### Documentatie
+
+- [docs/INSTALL.md](docs/INSTALL.md): installatie, HTTP/Docker, configuratievariabelen
+- [docs/CLAUDE_DESKTOP.md](docs/CLAUDE_DESKTOP.md) en [docs/LM_STUDIO.md](docs/LM_STUDIO.md): clientconfiguratie
+- [docs/CAPABILITIES.md](docs/CAPABILITIES.md): alle capabilities, patronen en bekende beperkingen
+- [docs/architecture.md](docs/architecture.md): architectuur, modules, testen en route naar 1.0
+- `docs/releasenotesv*.md`: releasenotes per versie
 
 ### Ontwerpprincipe
 
@@ -240,7 +252,7 @@ The goal is not only SPARQL execution, but reliable interaction with Dutch cultu
 
 ### Status
 
-Beta (v0.6.1-beta).
+Beta (v0.7.0-beta). The server offers 32 tools, 5 resources and 2 prompts, 17 dataset-semantics topics, and queries five RCE datasets (CHO, MASS, Afbeeldingen, Bibliotheek, Gemeentegeschiedenis) plus the Kadaster KKG and the NDE Network of Terms. The contract (tool names, parameters, error codes) may still change until 1.0; the route to 1.0 is described in [docs/architecture.md](docs/architecture.md).
 
 Not affiliated with the Rijksdienst voor het Cultureel Erfgoed.
 
@@ -324,8 +336,9 @@ The RCE linked data ecosystem consists of several layers.
 | MASS | <https://linkeddata.cultureelerfgoed.nl/rce/mass> | `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/mass/sparql` | `query_sparql_mass` |
 | Afbeeldingen | <https://linkeddata.cultureelerfgoed.nl/rce/afbeeldingen> | `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/afbeeldingen/sparql` | `query_sparql_afbeeldingen` |
 | Bibliotheek | <https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek> | `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/bibliotheek/sparql` | `query_sparql_bibliotheek` |
+| Gemeentegeschiedenis | <https://linkeddata.cultureelerfgoed.nl/rce/gemeentegeschiedenis> | `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/gemeentegeschiedenis/sparql` | `query_sparql_gemeentegeschiedenis` |
 
-`query_sparql` recognises a `GRAPH` clause on a graph of Afbeeldingen, Bibliotheek or MASS and then runs the query on that endpoint automatically, so the dedicated tools are not strictly required. Each dataset has a SPARQL editor in the frontend at `<frontend URL>/sparql`. For CHO the server also uses a fallback endpoint: `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/cho/services/cho/sparql`.
+`query_sparql` recognises a `GRAPH` clause on a graph of Afbeeldingen, Bibliotheek, Gemeentegeschiedenis or MASS and then runs the query on that endpoint automatically, so the dedicated tools are not strictly required. Each dataset has a SPARQL editor in the frontend at `<frontend URL>/sparql`. For CHO the server also uses a fallback endpoint: `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/cho/services/cho/sparql`. Gemeentegeschiedenis is the official municipal history from 1812 onwards (PLATO ontology, <https://w3id.org/plato>); the service `https://api.linkeddata.cultureelerfgoed.nl/datasets/rce/gemeentegeschiedenis/services/gemeentegeschiedenis/sparql` serves as fallback and is used for spatial queries.
 
 **CEO ontology**
 
@@ -379,11 +392,12 @@ Validation checks include:
 - `ORDER BY` combined with `OPTIONAL` joins, which causes a consistent HTTP 504 on this endpoint
 - multiple independent `OPTIONAL` blocks in one query, which produces a cartesian product instead of separate facts
 - a rijksmonument/complex/gezicht/werelderfgoed number pasted directly into a CHO URI path via `CONCAT()` (that path segment is the internal `cultuurhistorischObjectnummer`, not that number)
+- a query on the Afbeeldingen or Bibliotheek dataset in which `sdo:about` has a `cho-kennis` URI as its object (always returns zero results; the link runs through a monument node carrying the rijksmonumentnummer)
 - a knowledge path with mixed `ceo:formeelStandpunt` values (`ceo:heeftOmschrijving`, `ceo:heeftType`, `ceo:heeftGebeurtenis`, `ceo:heeftStijlEnCultuur`, `ceo:heeftMateriaal`, `ceo:heeftKennisregistratie`) used without `ceo:formeelStandpunt`
 
-**Execution:** `query_sparql`, `query_sparql_json`, `query_sparql_geojson`, `query_sparql_mass`, `query_sparql_afbeeldingen`, `query_sparql_bibliotheek`, `convert_rd_to_wgs84`
+**Execution:** `query_sparql`, `query_sparql_json`, `query_sparql_geojson`, `query_sparql_mass`, `query_sparql_afbeeldingen`, `query_sparql_bibliotheek`, `query_sparql_gemeentegeschiedenis`, `convert_rd_to_wgs84`
 
-`query_sparql` returns readable text with classified error codes on failure. `query_sparql_json` returns raw SPARQL JSON for agents, tables, benchmarks and follow-up processing. `query_sparql_geojson` converts SELECT results with a WKT geometry variable into a GeoJSON FeatureCollection. `query_sparql_mass` queries the separate RCE MASS dataset (maritime heritage, its own schema.org-like vocabulary) instead of the CHO endpoint -- see `semantics_describe_topic('maritime')`. `query_sparql_afbeeldingen` queries the separate Afbeeldingen dataset (RCE image library, graph `photos`) and `query_sparql_bibliotheek` the separate Bibliotheek dataset (graphs `books` and `article`), both using schema.org vocabulary -- see `semantics_describe_topic('images')` and `semantics_describe_topic('library')`. `convert_rd_to_wgs84` converts a single RD New (EPSG:28992) coordinate pair to WGS84.
+`query_sparql` returns readable text with classified error codes on failure. `query_sparql_json` returns raw SPARQL JSON for agents, tables, benchmarks and follow-up processing. `query_sparql_geojson` converts SELECT results with a WKT geometry variable into a GeoJSON FeatureCollection. `query_sparql_mass` queries the separate RCE MASS dataset (maritime heritage, its own schema.org-like vocabulary) instead of the CHO endpoint -- see `semantics_describe_topic('maritime')`. `query_sparql_afbeeldingen` queries the separate Afbeeldingen dataset (RCE image library, graph `photos`) and `query_sparql_bibliotheek` the separate Bibliotheek dataset (graphs `books` and `article`), both using schema.org vocabulary -- see `semantics_describe_topic('images')` and `semantics_describe_topic('library')`. `convert_rd_to_wgs84` converts a single RD New (EPSG:28992) coordinate pair to WGS84. Errors carry a code with advice: `TIMEOUT`, `GROUPBY_OVERFLOW`, `SYNTAX`, `ENDPOINT_UNAVAILABLE`, `HTTP_ERROR` or `MIXED_ENDPOINTS` (a query that combines graphs of different endpoints).
 
 **Endpoints.** By default, queries go to the "Speedy" endpoint (standards-compliant SPARQL 1.1, and the endpoint that actually supports GeoSPARQL functions such as `geof:area()`). If that endpoint is unreachable or returns a gateway-level error (502/503/504), `execute_sparql()` automatically retries once against the "Virtuoso" endpoint. Which of the two endpoints exactly produces the query quirks listed above (GROUP BY overflow, ORDER BY+OPTIONAL 504, geof:sfWithin timeout) has not been re-verified per endpoint; the validator warns regardless. Override with the `SPARQL_ENDPOINT` and `SPARQL_FALLBACK_ENDPOINT` environment variables.
 
@@ -416,9 +430,11 @@ pip install -e ".[dev]"
 pytest
 ```
 
-The test suite runs entirely offline (mocked/fixture data, no live SPARQL calls) and covers query building, validation, parsing, and MCP tool/resource/prompt registration.
+The test suite (204 tests) runs entirely offline (mocked/fixture data, no live SPARQL calls) and covers query building, validation, routing, parsing, and MCP tool/resource/prompt registration. The scenarios in `tests/benchmark_*.md` are run manually against the live endpoints.
 
 ### Claude Desktop configuration
+
+Adjust the paths to your own installation. See [docs/INSTALL.md](docs/INSTALL.md), [docs/CLAUDE_DESKTOP.md](docs/CLAUDE_DESKTOP.md) and [docs/LM_STUDIO.md](docs/LM_STUDIO.md) for installation, HTTP use, configuration variables and other clients.
 
 ```json
 {
@@ -434,6 +450,14 @@ The test suite runs entirely offline (mocked/fixture data, no live SPARQL calls)
   }
 }
 ```
+
+### Documentation
+
+- [docs/INSTALL.md](docs/INSTALL.md): installation, HTTP/Docker, configuration variables
+- [docs/CLAUDE_DESKTOP.md](docs/CLAUDE_DESKTOP.md) and [docs/LM_STUDIO.md](docs/LM_STUDIO.md): client configuration
+- [docs/CAPABILITIES.md](docs/CAPABILITIES.md): all capabilities, patterns and known limitations
+- [docs/architecture.md](docs/architecture.md): architecture, modules, testing and the route to 1.0
+- `docs/releasenotesv*.md`: release notes per version
 
 ### Design principle
 

@@ -1,4 +1,4 @@
-# Benchmark 001: Rijksmonumenten in Zeist
+# Benchmark 002: Rijksmonumenten in Amersfoort
 
 ## Question
 
@@ -17,7 +17,7 @@ gemeente_uri: http://standaarden.overheid.nl/owms/terms/Amersfoort_(gemeente)
 
 ## Expected result
 
-460
+460 (geteld 2026-11-28 met `monumenten_in_gemeente`)
 
 ## Notes
 

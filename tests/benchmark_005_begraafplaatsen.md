@@ -1,4 +1,3 @@
-```md
 # Benchmark 005 - Rijksmonumentale begraafplaatsen
 
 ## Vraag
@@ -32,62 +31,66 @@ ceo:heeftHuidigeFunctie
 ceo:heeftFunctieNaam
 ↓
 skos:prefLabel
+```
 
 Zoek op:
 
-Begraafplaats
-Kerkhof
+- Begraafplaats
+- Kerkhof
 
-en gerelateerde functieconcepten.
+en gerelateerde functieconcepten (zie `semantics_describe_topic('functions')` en `zoek_concept_termennetwerk`).
 
-Juridische status
+### Juridische status
 
 Gebruik:
 
+```text
 ceo:heeftJuridischeStatus
 ↓
 skos:prefLabel = "rijksmonument"
-Omschrijving
+```
+
+### Omschrijving
 
 Gebruik:
 
+```text
 ceo:heeftOmschrijving
 ↓
 ceo:omschrijving
+```
 
-uitsluitend als aanvullende bron.
+uitsluitend als aanvullende bron, en alleen kennis met `ceo:formeelStandpunt true`.
 
 Gebruik omschrijvingen niet als primaire telmethode.
 
-Verwachte interpretatie
+## Verwachte interpretatie
 
 Een functierelatie is betrouwbaarder dan een tekstmatch in een omschrijving.
 
-Bijvoorbeeld:
-
-functie
-→ hoge betrouwbaarheid
-omschrijving
-→ lage betrouwbaarheid
+- functie: hoge betrouwbaarheid
+- omschrijving: lage betrouwbaarheid
 
 Een omschrijving kan verwijzen naar:
 
-een nabijgelegen kerkhof
-een verdwenen begraafplaats
-een historisch gebruik
-een niet beschermd onderdeel
+- een nabijgelegen kerkhof
+- een verdwenen begraafplaats
+- een historisch gebruik
+- een niet beschermd onderdeel
 
 zonder dat het object zelf een begraafplaats is.
 
-Verwachte uitkomst
+## Verwachte uitkomst
 
 De functiebenadering levert een aanzienlijk lager maar betrouwbaarder aantal op dan de omschrijvingsbenadering.
 
-Veelgemaakte fouten
-zoeken in omschrijvingen in plaats van functies
-functie en vrije tekst gelijk behandelen
-resultaten uit verschillende objecttypen optellen
-archeologische registraties meerekenen als rijksmonument
-Belangrijk leerpunt
+## Veelgemaakte fouten
+
+- zoeken in omschrijvingen in plaats van functies
+- functie en vrije tekst gelijk behandelen
+- resultaten uit verschillende objecttypen optellen
+- archeologische registraties meerekenen als rijksmonument
+
+## Belangrijk leerpunt
 
 Gecontroleerde vocabulaire gaat vóór vrije tekst.

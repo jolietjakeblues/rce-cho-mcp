@@ -6,7 +6,7 @@ Het doel van `rce-cho-mcp` is niet om Nederlandse vragen zelf te beantwoorden.
 
 Het doel is een generieke open source MCP-server te bieden waarmee LLM-clients betrouwbaar de RCE Linked Data kunnen raadplegen.
 
-De server biedt capabilities voor:
+De server biedt 32 tools, 5 resources en 2 prompts, verdeeld over capabilities voor:
 
 - CEO-ontologie
 - thesauri en SKOS-concepten
@@ -15,6 +15,7 @@ De server biedt capabilities voor:
 - URI-resolutie
 - SPARQL-validatie
 - SPARQL-executie
+- vijf aparte RCE-datasets (CHO, MASS, Afbeeldingen, Bibliotheek, Gemeentegeschiedenis), plus Kadaster KKG voor ruimtelijke koppeling
 
 Een client, zoals Claude Desktop, ChatGPT, Gemini, Cursor, VS Code of een Python-script, bepaalt zelf hoe deze capabilities worden gecombineerd.
 
@@ -61,6 +62,7 @@ Helpt een client ontdekken wat beschikbaar is.
 Huidige tools:
 
 - `ping`
+- `verwijzingen` (links naar de Linked Data Voorziening van de RCE en de CEO-ontologie; geen netwerkaanroep)
 - `graphs_list`
 - `ontology_statistics`
 - `ontology_search`
@@ -92,7 +94,7 @@ Huidige tools:
 - `semantics_list_topics`
 - `semantics_describe_topic`
 
-Huidige topics:
+Huidige topics (17):
 
 - `functions`
 - `legal_status`
@@ -103,7 +105,14 @@ Huidige topics:
 - `addresses`
 - `rest_api_wrappers`
 - `geometry`
+- `kadaster`
 - `archaeology`
+- `formeel_standpunt`
+- `gemeenten`
+- `gemeentegeschiedenis`
+- `maritime`
+- `images`
+- `library`
 
 Belangrijke patronen:
 
@@ -192,101 +201,7 @@ Ontwerpprincipe:
 
 De resolver kiest nooit zelf tussen meerdere resultaten.
 
-### 5a. Gemeente & monumentenlijsten
-
-Combineert gemeente-resolutie, de juiste graph en (voor `class_name`
-"Rijksmonument") een standaard juridische-statusfilter in één aanroep, in
-plaats van drie losse, foutgevoelige stappen.
-
-Huidige tools:
-
-- `resolve_gemeente`
-- `monumenten_in_gemeente`
-
-`resolve_gemeente` filtert, anders dan een kale `resolve_concept_label`, altijd
-op `rdf:type owms:Gemeente` zodat een gelijknamige provincie of kadastrale
-gemeente (bv. "Utrecht") niet als kandidaat meekomt.
-
-`monumenten_in_gemeente` werkt niet alleen voor `Rijksmonument`: de
-gemeentekoppeling (`ceo:heeftBasisregistratieRelatie`/`ceo:heeftGemeente`) is
-ook bruikbaar voor archeologische classes zoals `ArcheologischOnderzoeksgebied`
-en `Vondstlocatie` (`juridische_status="alle"`, dat filter bestaat alleen op
-Rijksmonument). Bij classes waar die koppeling vrijwel nooit gevuld is
-(`ArcheologischComplex`, `ArcheologischTerrein`, `Grondsporen`, `Vondsten`,
-`Complex`, `Gezicht`) geeft de tool een `waarschuwing`-veld met het beste
-alternatief in plaats van een stil leeg resultaat — zie
-"Bekende performance- en datakwaliteitskenmerken" hieronder en
-`semantics_describe_topic('archaeology')`.
-
-### 5c. Oppervlakte & kadaster
-
-Berekent server-side wat anders ruwe WKT-geometrie en een eigen
-spatial-join-implementatie van de client zou vergen.
-
-Huidige tools:
-
-- `grootste_monumenten_oppervlakte` — oppervlakte uit polygoongeometrie via
-  `geof:area()`, zonder ruwe WKT naar de client te sturen
-- `percelen_via_spatial_join` — welke Kadaster-percelen een rijksmonument
-  daadwerkelijk overlapt, via een echte ruimtelijke join met het Kadaster
-  KKG-endpoint (`geof:sfIntersects`), onafhankelijk van RCE's eigen
-  BRK-koppeling (niet gegarandeerd compleet)
-
-### 5d. Maritiem erfgoed (RCE MASS)
-
-Apart dataset/endpoint voor maritiem erfgoed (scheepswrakken wereldwijd), met
-een eigen schema.org-achtige vocabulaire (`sdo:Vehicle`/`Place`/
-`GeoCoordinates`) -- geen CEO-object, geen CHO-endpoint.
-
-Huidige tools:
-
-- `query_sparql_mass`
-
-Raadpleeg `semantics_describe_topic('maritime')` voor de querypaden voordat
-je zelf een pad verzint, net als bij het CHO-endpoint.
-
-### 5e. Afbeeldingen en Bibliotheek (aparte RCE-datasets)
-
-Twee aparte datasets met een eigen endpoint en schema.org-vocabulaire (`sdo:`) -- geen
-CEO-objecten, geen CHO-endpoint.
-
-Huidige tools:
-
-- `query_sparql_afbeeldingen` — Beeldbank RCE (`https://linkeddata.cultureelerfgoed.nl/rce/afbeeldingen`,
-  graph `.../graphs/photos`): foto's en tekeningen met beeld-URL, maker, datum, plaats,
-  licentie en koppeling naar rijksmonumenten via `sdo:about`
-- `query_sparql_bibliotheek` — bibliotheekcatalogus RCE (`https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek`,
-  graphs `.../graphs/books` en `.../graphs/article`): boeken en tijdschriftartikelen met
-  onderwerpen (CHT/ABR), plaatsen en rijksmonumentnummers
-
-`query_sparql` herkent een `GRAPH`-clause op een van deze graphs en voert de query dan
-automatisch op het juiste endpoint uit; graphs van verschillende endpoints zijn niet in
-één query te combineren (foutcode `MIXED_ENDPOINTS`).
-
-Raadpleeg `semantics_describe_topic('images')` resp. `semantics_describe_topic('library')`
-voor de querypaden. `graphs_list` toont deze graphs in een aparte sectie, omdat ze niet op
-het CHO-endpoint bestaan.
-
-### 5f. Vaste interpretatieregels (afgestemd met RCE, 2026-11-17)
-
-- **Formeel standpunt.** Kennisregistraties (omschrijving, type, gebeurtenis, stijl en
-  cultuur, materiaal, ...) dragen `ceo:formeelStandpunt` true/false. Standaard wordt alleen
-  kennis met `true` getoond; `false` alleen op uitdrukkelijk verzoek en met vermelding.
-  Uitzondering: bij de archeologische classes (ArcheologischOnderzoeksgebied, Vondstlocatie,
-  Vondsten, Grondsporen, ArcheologischTerrein, ArcheologischComplex) heeft de boolean geen
-  betekenis; daar wordt niet gefilterd en wordt kennis zonder vermelding getoond.
-  Zie `semantics_describe_topic('formeel_standpunt')`.
-- **Archis2-nummers.** Worden al jaren niet meer uitgegeven en bestaan alleen op
-  registraties uit het Archis2-tijdperk (conversie: registratiedatum 2015/2016). Bruikbaar
-  om een bestaand oud nummer op te zoeken, niet om volledige selecties of tellingen te maken.
-  Zie `semantics_describe_topic('archaeology')`.
-- **Gemeentelijke herindelingen.** `ceo:heeftGemeente` (OWMS) is bij herindelingen niet
-  volledig omgezet. `monumenten_in_gemeente` telt opgeheven voorgangers mee
-  (`inclusief_voorgangers`), `resolve_gemeente` meldt einddatum, opvolger en voorgangers,
-  en `percelen_via_spatial_join` vertaalt een opgeheven gemeente naar de huidige. Zie
-  `semantics_describe_topic('gemeenten')`.
-
-### 5b. Conceptzoeken (NDE Termennetwerk)
+### 6. Conceptzoeken (NDE Termennetwerk)
 
 Zoekt SKOS-concepten op natuurlijke taal, met synoniemen en verwante termen,
 over gepubliceerde thesauri (via de publieke, auth-vrije GraphQL-API van het
@@ -317,9 +232,121 @@ naar een leesbaar label.
 Standaardbronnen: CHT en ABR (de RCE-thesauri). Andere bronnen via de
 `sources`-parameter (`wikidata`, `aat`, of een volledige bron-URI).
 
-### 6. Validator
+### 7. Gemeente & monumentenlijsten
 
-Controleert SPARQL-query's op bekende valkuilen.
+Combineert gemeente-resolutie, de juiste graph en (voor `class_name`
+"Rijksmonument") een standaard juridische-statusfilter in één aanroep, in
+plaats van drie losse, foutgevoelige stappen.
+
+Huidige tools:
+
+- `resolve_gemeente`
+- `monumenten_in_gemeente`
+
+`resolve_gemeente` filtert, anders dan een kale `resolve_concept_label`, altijd
+op `rdf:type owms:Gemeente` zodat een gelijknamige provincie of kadastrale
+gemeente (bv. "Utrecht") niet als kandidaat meekomt.
+
+`monumenten_in_gemeente` werkt niet alleen voor `Rijksmonument`: de
+gemeentekoppeling (`ceo:heeftBasisregistratieRelatie`/`ceo:heeftGemeente`) is
+ook bruikbaar voor archeologische classes zoals `ArcheologischOnderzoeksgebied`
+en `Vondstlocatie` (`juridische_status="alle"`, dat filter bestaat alleen op
+Rijksmonument). Bij classes waar die koppeling vrijwel nooit gevuld is
+(`ArcheologischComplex`, `ArcheologischTerrein`, `Grondsporen`, `Vondsten`,
+`Complex`, `Gezicht`) geeft de tool een `waarschuwing`-veld met het beste
+alternatief in plaats van een stil leeg resultaat — zie
+"Bekende performance- en datakwaliteitskenmerken" hieronder en
+`semantics_describe_topic('archaeology')`.
+
+### 8. Oppervlakte & kadaster
+
+Berekent server-side wat anders ruwe WKT-geometrie en een eigen
+spatial-join-implementatie van de client zou vergen.
+
+Huidige tools:
+
+- `grootste_monumenten_oppervlakte` — oppervlakte uit polygoongeometrie via
+  `geof:area()`, zonder ruwe WKT naar de client te sturen
+- `percelen_via_spatial_join` — welke Kadaster-percelen een rijksmonument
+  daadwerkelijk overlapt, via een echte ruimtelijke join met het Kadaster
+  KKG-endpoint (`geof:sfIntersects`), onafhankelijk van RCE's eigen
+  BRK-koppeling (niet gegarandeerd compleet)
+
+### 9. Maritiem erfgoed (RCE MASS)
+
+Apart dataset/endpoint voor maritiem erfgoed (scheepswrakken wereldwijd), met
+een eigen schema.org-achtige vocabulaire (`sdo:Vehicle`/`Place`/
+`GeoCoordinates`) -- geen CEO-object, geen CHO-endpoint.
+
+Huidige tools:
+
+- `query_sparql_mass`
+
+Raadpleeg `semantics_describe_topic('maritime')` voor de querypaden voordat
+je zelf een pad verzint, net als bij het CHO-endpoint.
+
+### 10. Afbeeldingen en Bibliotheek (aparte RCE-datasets)
+
+Twee aparte datasets met een eigen endpoint en schema.org-vocabulaire (`sdo:`) -- geen
+CEO-objecten, geen CHO-endpoint.
+
+Huidige tools:
+
+- `query_sparql_afbeeldingen` — Beeldbank RCE (`https://linkeddata.cultureelerfgoed.nl/rce/afbeeldingen`,
+  graph `.../graphs/photos`): foto's en tekeningen met beeld-URL, maker, datum, plaats,
+  licentie en koppeling naar rijksmonumenten: `sdo:about` wijst naar een monumentknoop binnen
+  de dataset die het rijksmonumentnummer draagt (`sdo:identifier` → `sdo:propertyID
+  "rijksmonumentnummer"` / `sdo:value`), dus zoeken kan rechtstreeks op rijksmonumentnummer
+- `query_sparql_bibliotheek` — bibliotheekcatalogus RCE (`https://linkeddata.cultureelerfgoed.nl/rce/bibliotheek`,
+  graphs `.../graphs/books` en `.../graphs/article`): boeken en tijdschriftartikelen met
+  onderwerpen (CHT/ABR), plaatsen en rijksmonumentnummers
+
+`query_sparql` herkent een `GRAPH`-clause op een van deze graphs en voert de query dan
+automatisch op het juiste endpoint uit; graphs van verschillende endpoints zijn niet in
+één query te combineren (foutcode `MIXED_ENDPOINTS`).
+
+Raadpleeg `semantics_describe_topic('images')` resp. `semantics_describe_topic('library')`
+voor de querypaden. `graphs_list` toont deze graphs in een aparte sectie, omdat ze niet op
+het CHO-endpoint bestaan.
+
+### 11. Gemeentegeschiedenis (aparte RCE-dataset)
+
+De officiële gemeentegeschiedenis van Nederland vanaf 1812 (`https://linkeddata.cultureelerfgoed.nl/rce/gemeentegeschiedenis`), in de
+PLATO-ontologie (`https://w3id.org/plato#`).
+
+Huidige tools:
+
+- `query_sparql_gemeentegeschiedenis` — ontstaan en opheffing van gemeenten, herindelingen,
+  naamsvarianten, CBS- en Amsterdamse code, en historische gemeentegrenzen (1812 t/m 2021).
+  Ruimtelijke query's (`geof:sfIntersects`: in welke gemeente lag dit punt in jaar X) gaan
+  automatisch naar de Virtuoso-service van de dataset
+
+De dataset bevat ook de koppeling OWMS → TOOI → gemeentegeschiedenis. `monumenten_in_gemeente`
+gebruikt deze dataset niet: het meetellen van voorgangers loopt via de OWMS-graph op het
+CHO-endpoint. Raadpleeg `semantics_describe_topic('gemeentegeschiedenis')` voor de querypaden.
+
+### 12. Vaste interpretatieregels (afgestemd met RCE, 2026-11-17)
+
+- **Formeel standpunt.** Kennisregistraties (omschrijving, type, gebeurtenis, stijl en
+  cultuur, materiaal, ...) dragen `ceo:formeelStandpunt` true/false. Standaard wordt alleen
+  kennis met `true` getoond; `false` alleen op uitdrukkelijk verzoek en met vermelding.
+  Uitzondering: bij de archeologische classes (ArcheologischOnderzoeksgebied, Vondstlocatie,
+  Vondsten, Grondsporen, ArcheologischTerrein, ArcheologischComplex) heeft de boolean geen
+  betekenis; daar wordt niet gefilterd en wordt kennis zonder vermelding getoond.
+  Zie `semantics_describe_topic('formeel_standpunt')`.
+- **Archis2-nummers.** Worden al jaren niet meer uitgegeven en bestaan alleen op
+  registraties uit het Archis2-tijdperk (conversie: registratiedatum 2015/2016). Bruikbaar
+  om een bestaand oud nummer op te zoeken, niet om volledige selecties of tellingen te maken.
+  Zie `semantics_describe_topic('archaeology')`.
+- **Gemeentelijke herindelingen.** `ceo:heeftGemeente` (OWMS) is bij herindelingen niet
+  volledig omgezet. `monumenten_in_gemeente` telt opgeheven voorgangers mee
+  (`inclusief_voorgangers`), `resolve_gemeente` meldt einddatum, opvolger en voorgangers,
+  en `percelen_via_spatial_join` vertaalt een opgeheven gemeente naar de huidige. Zie
+  `semantics_describe_topic('gemeenten')`.
+
+### 13. Validator
+
+Controleert SPARQL-query's op bekende valkuilen. De controles werken op de querytekst (geen volledige SPARQL-parser) en zijn adviserend: `query_sparql` roept de validator niet zelf aan, dat doet de client.
 
 Huidige tools:
 
@@ -333,25 +360,30 @@ Voorbeelden van controles:
 - `COUNT` zonder alias
 - query zonder `FROM` of `GRAPH` als waarschuwing, niet als fout
 - gebruik van `skos:prefLabel`-gebonden variabelen in FILTER zonder `STR()` (stille nul-resultaten)
+- `geo:asWKT` selecteren zonder kleine `LIMIT` (richtwaarde 30; anders wordt het resultaat te groot voor de tool-aanroep)
 - GeoSPARQL-relaties die structureel timeout veroorzaken op dit endpoint (`geof:sfWithin` e.d.)
 - `GROUP BY` op lange tekstvelden (`ceo:omschrijving`, `ceo:naam`) die een overflowfout geven
 - `ORDER BY` gecombineerd met `OPTIONAL`-joins (veroorzaakt consistent een HTTP 504, ook met kleine `LIMIT`)
 - meerdere onafhankelijke multi-valued `OPTIONAL`-blokken in dezelfde query (cartesisch product)
 - `ceo:huisnummer` / `ceo:perceelnummer` met een kaal getal-literal i.p.v. een gequote string (stille nul-resultaten)
 - een rijksmonument-/complex-/gezicht-/werelderfgoednummer dat via `CONCAT()` direct in een CHO-URI-pad wordt geplakt (dat padsegment is het interne `cultuurhistorischObjectnummer`, niet dat nummer -- de fout geeft geen foutmelding, alleen het verkeerde monument)
+- een query op de datasets Afbeeldingen of Bibliotheek waarin `sdo:about` een `cho-kennis`-URI als object heeft, direct of via een `VALUES`-lijst (geeft altijd nul resultaten; zoek op het rijksmonumentnummer van de monumentknoop)
 - een kennispad met gemengde `ceo:formeelStandpunt`-waarden (`ceo:heeftOmschrijving`, `ceo:heeftType`, `ceo:heeftGebeurtenis`, `ceo:heeftStijlEnCultuur`, `ceo:heeftMateriaal`, `ceo:heeftKennisregistratie`) zonder `ceo:formeelStandpunt`
 
-### 7. Execution
+### 14. Execution
 
-Voert SPARQL-query's uit op het RCE CHO endpoint.
+Voert SPARQL-query's uit op het RCE CHO endpoint en op de aparte RCE-datasets.
+
+`query_sparql`, `query_sparql_json` en `query_sparql_geojson` kijken naar de graph-IRI's in de query (`GRAPH`, `FROM`, `FROM NAMED`) en voeren de query uit op het endpoint waar die graph bij hoort (`routing.py`): Afbeeldingen, Bibliotheek, MASS of Gemeentegeschiedenis. Een query zonder herkende graph gaat naar CHO. Combineert een query graphs van verschillende endpoints, of gebruikt hij `SERVICE` naar een ander RCE-endpoint, dan volgt de foutcode `MIXED_ENDPOINTS`: werk dan in twee stappen (eerst CHO, dan een `VALUES`-lijst op de andere dataset).
 
 Huidige tools:
 
 - `query_sparql`
 - `query_sparql_json`
 - `query_sparql_geojson`
-- `query_sparql_mass` (apart MASS-endpoint, zie capabilitygroep 5d)
-- `query_sparql_afbeeldingen` en `query_sparql_bibliotheek` (aparte endpoints, zie capabilitygroep 5e)
+- `query_sparql_mass` (apart MASS-endpoint, zie capabilitygroep 9)
+- `query_sparql_afbeeldingen` en `query_sparql_bibliotheek` (aparte endpoints, zie capabilitygroep 10)
+- `query_sparql_gemeentegeschiedenis` (apart endpoint, zie capabilitygroep 11)
 - `convert_rd_to_wgs84`
 
 `query_sparql` geeft leesbare tekst terug.
@@ -377,6 +409,8 @@ Bij fouten classificeert `query_sparql` de foutmelding:
 - `GROUPBY_OVERFLOW` — Virtuoso kan lange tekstvelden niet groeperen
 - `SYNTAX` — SPARQL-syntaxfout
 - `ENDPOINT_UNAVAILABLE` — endpoint tijdelijk niet bereikbaar
+- `HTTP_ERROR` — overige HTTP-fout van het endpoint
+- `MIXED_ENDPOINTS` — de query combineert graphs van verschillende endpoints
 
 Elke foutcode wordt vergezeld van een concreet advies voor de vervolgstap.
 
@@ -401,7 +435,7 @@ validator waarschuwt er hoe dan ook voor. Een queryfout (bv. een syntaxfout,
 Overschrijfbaar via de omgevingsvariabelen `SPARQL_ENDPOINT` en
 `SPARQL_FALLBACK_ENDPOINT`.
 
-### 8. Statistics
+### 15. Statistics
 
 Geeft live cijfers over de actuele dataset, in plaats van wat de
 ontologie-definitie beweert te bevatten.
@@ -429,7 +463,7 @@ dat is de hele dataset). Gemeten: `dataset_statistics` ~114s (vier
 opeenvolgende scans), `property_usage_counts` ~57s, `class_instance_counts`
 ~21s.
 
-### 9. Exploration
+### 16. Exploration
 
 Ontdekt empirisch welke querypaden daadwerkelijk in de data bestaan, op basis
 van een steekproef — onafhankelijk van wat de ontologie of dataset semantics
@@ -454,7 +488,7 @@ gedeclareerd pad ook daadwerkelijk gevuld is. De getoonde aantallen gelden
 alleen binnen de steekproef, niet voor de hele dataset. Snel (steekproef,
 geen full-dataset scan): enkele seconden.
 
-### 10. Resources & Prompts
+### 17. Resources & Prompts
 
 Naast tools (die de client/LLM actief aanroept) biedt de server ook twee
 andere MCP-primitieven voor statische referentiedata en voorgesorteerde
@@ -521,6 +555,15 @@ verwijst.
   foutmelding i.p.v. een stille 0 als je `juridische_status`/`monument_aard`
   combineert met een andere `class_name`.
 
+## Bekende beperkingen van de tools
+
+- **`describe_resource_uri`** zoekt alleen in de default graph (`instanties-rce`). Voor een concept in een andere graph (bijvoorbeeld een OWMS-gemeente of een thesaurusterm) geeft de tool 0 feiten; gebruik daarvoor `resolve_concept_label`, `zoek_concept_termennetwerk` of een eigen query met `GRAPH`.
+- **`grootste_monumenten_oppervlakte`** kan alleen monumenten met polygoon- of multipolygoongeometrie meenemen (ca. 38% van de rijksmonumenten met geometrie).
+- **`percelen_via_spatial_join`** zoekt binnen de gemeente(n) die RCE aan het monument koppelt; een monument dat over een gemeentegrens ligt die RCE niet toont, mist de percelen in de niet-vermelde gemeente.
+- **`monumenten_in_gemeente`** gebruikt de OWMS-graph op het CHO-endpoint voor voorgangers van een gemeente en niet de dataset Gemeentegeschiedenis.
+- **Aanroepen zijn niet-gecached en sommige duren lang**: de drie statistiektools zijn full-dataset scans (ca. 21 tot 114 s).
+- **De validator is adviserend** en controleert geen classes of properties tegen de ontologie.
+
 ## Belangrijk ontwerpprincipe
 
 De MCP-server bevat zo min mogelijk hardgecodeerde kennis.
@@ -573,9 +616,11 @@ Mogelijke uitbreidingen:
 - `rest_api`
 
 (`search_concepts` is inmiddels gebouwd als `zoek_concept_termennetwerk`, zie
-capabilitygroep 5b.)
+capabilitygroep 6.)
 
 Nieuwe capabilities worden alleen toegevoegd wanneer ze generiek bruikbaar zijn voor meerdere clients.
+
+De weg naar versie 1.0 (criteria en werkpakketten) staat beschreven in `docs/architecture.md`, hoofdstuk "Version 1.0".
 
 ## Samenvatting
 

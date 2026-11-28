@@ -137,9 +137,10 @@ The RCE CHO MCP provides capabilities that local models usually do not possess:
 * SKOS concept resolution
 * OWMS municipality and province resolution
 * Named graph knowledge
-* Dataset semantics
+* Dataset semantics (17 topics)
 * SPARQL validation
-* Query execution against the public RCE endpoint
+* Query execution against the public RCE endpoints: CHO, and the separate datasets MASS (maritime heritage), Afbeeldingen (images), Bibliotheek (library) and Gemeentegeschiedenis (municipal history)
+* Municipality lists, area calculation and a spatial join with the Kadaster
 
 This reduces hallucinations when querying Dutch cultural heritage linked data.
 
@@ -149,4 +150,4 @@ By default, the MCP server uses local `stdio` transport: LM Studio starts it as 
 
 ## Remote HTTP deployment
 
-The server also supports Streamable HTTP transport via `python -m rce_cho_mcp.http_server`, so it can be hosted remotely instead of run locally — see `render.yaml` for a ready-to-use Render deployment. In that case, configure LM Studio with the server's URL instead of a local `command`/`cwd`; consult LM Studio's documentation for the exact remote-server configuration syntax.
+The server also supports Streamable HTTP transport via `python -m rce_cho_mcp.http_server`, so it can be hosted remotely instead of run locally — see `render.yaml` for a ready-to-use Render deployment. In that case, configure LM Studio with the server's URL (for the hosted instance: `https://rce-cho-mcp.onrender.com/mcp`) instead of a local `command`/`cwd`; consult LM Studio's documentation for the exact remote-server configuration syntax. See [INSTALL.md](INSTALL.md) for running it yourself and for the configuration variables.
