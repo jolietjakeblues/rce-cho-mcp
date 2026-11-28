@@ -507,8 +507,8 @@ release criteria (each one is testable yes/no):
    source changes, terms of use, `SECURITY.md`.
 
 The work packages behind these criteria are described in the document
-"RCE CHO MCP -- systeembeschrijving en route naar v1.0"
-(`docs/RCE-CHO-MCP-systeembeschrijving-en-route-naar-v1.0.docx`).
+"RCE CHO MCP: route naar versie 1.0" (`docs/RCE-CHO-MCP-route-naar-v1.0.docx`);
+the system description it builds on is `docs/RCE-CHO-MCP-systeembeschrijving.docx`.
 
 ---
 
