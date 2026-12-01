@@ -35,7 +35,7 @@ from rce_cho_mcp.sparql import execute_sparql, execute_with_fallback, post_sparq
 
 _LD = "https://linkeddata.cultureelerfgoed.nl"
 _CHT = "https://data.cultureelerfgoed.nl/term/id/cht/thesaurus"
-_ABR = "https://data.cultureelerfgoed.nl/term/id/abr/thesaurus"
+_ABR = "https://data.cultureelerfgoed.nl/term/id/abr/2/thesaurus"
 
 # Per dataset buiten CHO, live geverifieerd 2026-11-18 (SELECT ?g ... GROUP BY
 # ?g op elk endpoint):

@@ -1,7 +1,7 @@
 KNOWN_GRAPH_ROWS = [
     {
         "key": "abr-thesaurus",
-        "uri": "https://data.cultureelerfgoed.nl/term/id/abr/thesaurus",
+        "uri": "https://data.cultureelerfgoed.nl/term/id/abr/2/thesaurus",
         "group": "thesauri",
         "description": "ABR thesaurus.",
     },
