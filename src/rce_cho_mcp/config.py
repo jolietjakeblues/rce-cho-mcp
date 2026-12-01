@@ -47,7 +47,7 @@ DEFAULT_DATASET_GRAPH = os.getenv(
 KNOWN_GRAPHS = {
     "owms": "https://linkeddata.cultureelerfgoed.nl/graph/owms",
     "instanties-rce": "https://linkeddata.cultureelerfgoed.nl/graph/instanties-rce",
-    "abr": "https://data.cultureelerfgoed.nl/term/id/abr/thesaurus",
+    "abr": "https://data.cultureelerfgoed.nl/term/id/abr/2/thesaurus",
     "cht": "https://data.cultureelerfgoed.nl/term/id/cht/thesaurus",
     "bebouwdeomgeving": "https://linkeddata.cultureelerfgoed.nl/graph/bebouwdeomgeving",
 }
